@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="custom_components/arera_tariffe/brand/icon.png" width="128" alt="ARERA Tariffe">
+  <img src="custom_components/arera_tariffe/brand/icon@2x.png" width="256" alt="ARERA Tariffe">
 </p>
 
 <h1 align="center">ARERA Tariffe per Home Assistant</h1>
