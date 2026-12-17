@@ -3,51 +3,116 @@
     "step": {
       "user": {
         "title": "ARERA Tariffe",
-        "description": "Choose your supplies and where supplier prices come from. Detected: {octopus}",
+        "description": "What do you want to calculate?",
         "data": {
           "luce": "Electricity",
           "gas": "Gas",
-          "origine_prezzi": "Supplier prices"
+          "origine_prezzi": "Your supplier's prices"
+        },
+        "data_description": {
+          "origine_prezzi": "Contract energy price and standing charge, added to the ARERA values."
         }
       },
       "luce": {
         "title": "Electricity",
-        "description": "Prices are optional: without them no final price is created. The meter is only needed by residents up to 3 kW, to exempt the first kWh from excise.",
+        "description": "Your electricity supply.",
         "data": {
-          "residente": "Primary residence",
-          "potenza_kw": "Contracted power",
-          "accisa_luce": "Excise",
-          "contatore_luce": "Imported energy sensor (kWh), for the exemption",
-          "prezzo_luce_entita": "Energy price entity (€/kWh)",
-          "fisso_luce_entita": "Supplier standing charge entity (yearly or monthly)",
-          "prezzo_luce_numero": "Supplier energy price",
-          "fisso_luce_numero": "Supplier standing charge"
+          "residente": "This is my primary residence",
+          "potenza_kw": "Contracted power"
+        },
+        "data_description": {
+          "potenza_kw": "Found on your bill, usually 3 or 4.5 kW."
+        },
+        "sections": {
+          "prezzi": {
+            "name": "Supplier prices",
+            "description": "Optional: without them no final price is calculated.",
+            "data": {
+              "prezzo_luce_entita": "Price sensor",
+              "fisso_luce_entita": "Standing charge sensor",
+              "prezzo_luce_numero": "Price",
+              "fisso_luce_numero": "Standing charge"
+            },
+            "data_description": {
+              "prezzo_luce_entita": "A sensor with the energy price in €/kWh, VAT excluded.",
+              "fisso_luce_entita": "Supplier standing charge, yearly or monthly, VAT excluded.",
+              "prezzo_luce_numero": "The contract energy price in €/kWh, VAT excluded.",
+              "fisso_luce_numero": "Supplier monthly standing charge, VAT excluded."
+            }
+          },
+          "accise": {
+            "name": "Excise and exemption",
+            "data": {
+              "accisa_luce": "Excise",
+              "contatore_luce": "Imported energy meter"
+            },
+            "data_description": {
+              "accisa_luce": "Keep the default if unsure.",
+              "contatore_luce": "kWh sensor. Only for residents up to 3 kW, for the excise exemption."
+            }
+          }
         }
       },
       "gas": {
         "title": "Gas",
-        "description": "With a meter the bracket follows usage since 1 January; the 31/12/{anno} reading is only needed once. Prices and meter are optional.",
+        "description": "Your gas supply.",
         "data": {
           "regione": "Region",
-          "classe_contatore": "Meter class",
-          "scaglione": "Bracket (if yearly usage is unknown)",
-          "correggi_imposte": "Override regional taxes",
-          "contatore_gas": "Total meter reading sensor (m³)",
-          "lettura_31_12": "Meter reading on 31/12",
-          "prezzo_gas_entita": "Gas price entity (€/Smc)",
-          "fisso_gas_entita": "Supplier standing charge entity (yearly or monthly)",
-          "prezzo_gas_numero": "Supplier gas price",
-          "fisso_gas_numero": "Supplier standing charge"
+          "classe_contatore": "Meter size"
+        },
+        "data_description": {
+          "regione": "Sets grid tariffs and regional surtax.",
+          "classe_contatore": "Printed on the meter and on your bill (G4, G6…)."
+        },
+        "sections": {
+          "prezzi": {
+            "name": "Supplier prices",
+            "description": "Optional: without them no final price is calculated.",
+            "data": {
+              "prezzo_gas_entita": "Price sensor",
+              "fisso_gas_entita": "Standing charge sensor",
+              "prezzo_gas_numero": "Price",
+              "fisso_gas_numero": "Standing charge"
+            },
+            "data_description": {
+              "prezzo_gas_entita": "A sensor with the energy price in €/Smc, VAT excluded.",
+              "fisso_gas_entita": "Supplier standing charge, yearly or monthly, VAT excluded.",
+              "prezzo_gas_numero": "The contract energy price in €/Smc, VAT excluded.",
+              "fisso_gas_numero": "Supplier monthly standing charge, VAT excluded."
+            }
+          },
+          "contatore": {
+            "name": "Usage",
+            "data": {
+              "contatore_gas": "Gas meter",
+              "lettura_31_12": "Reading on last 31 December",
+              "scaglione": "Consumption bracket"
+            },
+            "data_description": {
+              "contatore_gas": "Sensor with the total reading in m³, used to find your bracket.",
+              "lettura_31_12": "Only the first time: see your December bill.",
+              "scaglione": "Only used without a meter: yearly gas usage (Smc)."
+            }
+          },
+          "imposte_regione": {
+            "name": "Taxes",
+            "data": {
+              "correggi_imposte": "Override the taxes"
+            },
+            "data_description": {
+              "correggi_imposte": "Only if your bill shows different rates."
+            }
+          }
         }
       },
       "imposte": {
         "title": "Gas taxes",
         "data": {
           "mezzogiorno": "Reduced southern Italy excise",
-          "addizionale_1": "Regional surtax 0-120",
-          "addizionale_2": "Regional surtax 121-480",
-          "addizionale_3": "Regional surtax 481-1560",
-          "addizionale_4": "Regional surtax over 1560"
+          "addizionale_1": "Regional surtax, 0-120 Smc",
+          "addizionale_2": "Regional surtax, 121-480 Smc",
+          "addizionale_3": "Regional surtax, 481-1560 Smc",
+          "addizionale_4": "Regional surtax, over 1560 Smc"
         }
       }
     },
@@ -61,8 +126,9 @@
   "selector": {
     "origine_prezzi": {
       "options": {
-        "entita": "From Home Assistant entities",
-        "manuale": "Typed by hand"
+        "octopus": "Automatic from Octopus Energy Italy (detected)",
+        "entita": "Read them from sensors I choose",
+        "manuale": "I will type them"
       }
     },
     "regione": {

@@ -5,6 +5,7 @@ from __future__ import annotations
 import voluptuous as vol
 
 from homeassistant.config_entries import SOURCE_RECONFIGURE, ConfigFlow, ConfigFlowResult
+from homeassistant.data_entry_flow import section
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
@@ -64,16 +65,35 @@ class AreraConfigFlow(ConfigFlow, domain=DOMAIN):
                         trovati.setdefault(campo, voce.entity_id)
         return trovati
 
-    def _form(self, passo, richiesti, facoltativi=None, errori=None, extra=None):
-        """richiesti: {campo: (selettore, predefinito)}; facoltativi: {campo: selettore}."""
-        schema = {vol.Required(k, default=self._dati.get(k, d)): s
-                  for k, (s, d) in richiesti.items()}
-        for k, s in (facoltativi or {}).items():
+    def _facoltativi(self, campi) -> dict:
+        schema = {}
+        for k, s in campi.items():
             valore = self._dati.get(k, self._octopus.get(k))
             schema[vol.Optional(k, description={"suggested_value": valore})] = s
+        return schema
+
+    def _richiesti(self, campi) -> dict:
+        """campi: {nome: (selettore, predefinito)}."""
+        return {vol.Required(k, default=self._dati.get(k, d)): s
+                for k, (s, d) in campi.items()}
+
+    def _form(self, passo, schema, sezioni=None, errori=None):
+        """sezioni: {nome: (schema, chiusa)}; le sezioni vuote non compaiono."""
+        for nome, (campi, chiusa) in (sezioni or {}).items():
+            if campi:
+                schema[vol.Required(nome)] = section(vol.Schema(campi),
+                                                     {"collapsed": chiusa})
         return self.async_show_form(step_id=passo, data_schema=vol.Schema(schema),
-                                    errors=errori or {},
-                                    description_placeholders=extra)
+                                    errors=errori or {})
+
+    @staticmethod
+    def _piatti(user_input) -> dict | None:
+        if user_input is None:
+            return None
+        piatti = {}
+        for chiave_, valore in user_input.items():
+            piatti.update(valore if isinstance(valore, dict) else {chiave_: valore})
+        return piatti
 
     def _salva(self, campi, user_input) -> None:
         """I campi facoltativi svuotati devono sparire."""
@@ -91,18 +111,32 @@ class AreraConfigFlow(ConfigFlow, domain=DOMAIN):
             if user_input[CONF_GAS]:
                 return await self.async_step_gas()
             errori["base"] = "nessuna_fornitura"
-        return self._form("user", {
+        origini = ("entita", "manuale")
+        if self._octopus:
+            origini = ("octopus", *origini)
+        elif self._dati.get(CONF_ORIGINE) == "octopus":
+            self._dati.pop(CONF_ORIGINE)
+        return self._form("user", self._richiesti({
             CONF_LUCE: (selector.BooleanSelector(), True),
             CONF_GAS: (selector.BooleanSelector(), False),
-            CONF_ORIGINE: (_elenco(CONF_ORIGINE, ("entita", "manuale")),
-                           "entita" if self._octopus else "manuale"),
-        }, errori=errori,
-            extra={"octopus": "✅ Octopus Energy Italy" if self._octopus else "-"})
+            CONF_ORIGINE: (_elenco(CONF_ORIGINE, origini), origini[0] if self._octopus
+                           else "manuale"),
+        }), errori=errori)
+
+    def _da_octopus(self, tipo) -> dict:
+        """Entità di Octopus da usare senza chiederle."""
+        if self._dati[CONF_ORIGINE] != "octopus":
+            return {}
+        nomi = (chiave("prezzo", tipo, "entita"), chiave("fisso", tipo, "entita"))
+        return {k: self._octopus[k] for k in nomi if k in self._octopus}
 
     def _campi_prezzo(self, tipo) -> dict:
-        if self._dati[CONF_ORIGINE] == "entita":
-            return {chiave("prezzo", tipo, "entita"): _sensore(),
-                    chiave("fisso", tipo, "entita"): _sensore()}
+        if self._dati[CONF_ORIGINE] != "manuale":
+            # Con Octopus si chiede solo ciò che non è stato trovato
+            trovati = self._da_octopus(tipo)
+            return {k: _sensore() for k in (chiave("prezzo", tipo, "entita"),
+                                            chiave("fisso", tipo, "entita"))
+                    if k not in trovati}
         unita = "€/kWh" if tipo == "luce" else "€/Smc"
         return {chiave("prezzo", tipo, "numero"): _numero(0, 10, unita),
                 chiave("fisso", tipo, "numero"): _numero(0, 1000, "€/mese")}
@@ -110,25 +144,33 @@ class AreraConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_luce(self, user_input=None) -> ConfigFlowResult:
         campi = [chiave(v, "luce", o) for v in ("prezzo", "fisso")
                  for o in ("entita", "numero")]
+        user_input = self._piatti(user_input)
         if user_input is not None and CONF_RESIDENTE in user_input:
             self._salva([*campi, CONF_CONTATORE_LUCE], user_input)
+            self._dati.update(self._da_octopus("luce"))
             if self._dati[CONF_GAS]:
                 return await self.async_step_gas()
             return self._fine()
-        return self._form("luce", {
+        return self._form("luce", self._richiesti({
             CONF_RESIDENTE: (selector.BooleanSelector(), True),
             CONF_POTENZA: (_numero(1, 30, "kW", 0.5), 3.0),
-            CONF_ACCISA_LUCE: (_numero(0, 1, "€/kWh"), ACCISA_LUCE),
-        }, {CONF_CONTATORE_LUCE: _sensore(), **self._campi_prezzo("luce")})
+        }), {
+            "prezzi": (self._facoltativi(self._campi_prezzo("luce")), False),
+            "accise": ({**self._richiesti({
+                CONF_ACCISA_LUCE: (_numero(0, 1, "€/kWh"), ACCISA_LUCE)}),
+                **self._facoltativi({CONF_CONTATORE_LUCE: _sensore()})}, True),
+        })
 
     async def async_step_gas(self, user_input=None) -> ConfigFlowResult:
         campi = [chiave(v, "gas", o) for v in ("prezzo", "fisso")
                  for o in ("entita", "numero")] + [CONF_CONTATORE, CONF_LETTURA]
         anno = dt_util.now().year - 1
+        user_input = self._piatti(user_input)
         if user_input is not None and CONF_REGIONE in user_input:
             vecchia = self._dati.get(CONF_LETTURA)
             vecchio_anno = self._dati.pop(CONF_ANNO_LETTURA, None)
             self._salva(campi, user_input)
+            self._dati.update(self._da_octopus("gas"))
             nuova = self._dati.get(CONF_LETTURA)
             if nuova is not None:
                 # Se la lettura non cambia resta riferita al suo anno
@@ -139,15 +181,19 @@ class AreraConfigFlow(ConfigFlow, domain=DOMAIN):
             for campo in (CONF_MEZZOGIORNO, *CONF_ADDIZIONALI):
                 self._dati.pop(campo, None)
             return self._fine()
-        facoltativi = {CONF_CONTATORE: _sensore(),
-                       CONF_LETTURA: _numero(0, 9_999_999, "m³"),
-                       **self._campi_prezzo("gas")}
-        return self._form("gas", {
+        return self._form("gas", self._richiesti({
             CONF_REGIONE: (_elenco(CONF_REGIONE, REGIONI), "lombardia"),
             CONF_CLASSE: (_elenco(CONF_CLASSE, CLASSI), CLASSI[0]),
-            CONF_SCAGLIONE: (_elenco(CONF_SCAGLIONE, map(str, SCAGLIONI)), "480"),
-            CONF_CORREGGI: (selector.BooleanSelector(), False),
-        }, facoltativi, extra={"anno": str(anno)})
+        }), {
+            "prezzi": (self._facoltativi(self._campi_prezzo("gas")), False),
+            "contatore": ({**self._facoltativi({
+                CONF_CONTATORE: _sensore(),
+                CONF_LETTURA: _numero(0, 9_999_999, "m³")}),
+                **self._richiesti({CONF_SCAGLIONE: (
+                    _elenco(CONF_SCAGLIONE, map(str, SCAGLIONI)), "480")})}, False),
+            "imposte_regione": (self._richiesti({
+                CONF_CORREGGI: (selector.BooleanSelector(), False)}), True),
+        })
 
     async def async_step_imposte(self, user_input=None) -> ConfigFlowResult:
         if user_input is not None and CONF_MEZZOGIORNO in user_input:
@@ -157,7 +203,7 @@ class AreraConfigFlow(ConfigFlow, domain=DOMAIN):
         richiesti = {CONF_MEZZOGIORNO: (selector.BooleanSelector(), sud)}
         for campo, valore in zip(CONF_ADDIZIONALI, addizionali):
             richiesti[campo] = (_numero(0, 1, "€/Smc"), valore)
-        return self._form("imposte", richiesti)
+        return self._form("imposte", self._richiesti(richiesti))
 
     def _fine(self) -> ConfigFlowResult:
         if self.source == SOURCE_RECONFIGURE:

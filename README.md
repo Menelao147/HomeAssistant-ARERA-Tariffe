@@ -45,7 +45,7 @@ La configurazione è a passi e mostra solo quello che serve.
 | **Gas** | Regione, classe del contatore, prezzo e quota fissa, contatore |
 | **Imposte** | Solo se vuoi correggere quelle della tua regione |
 
-Il prezzo del fornitore è la voce "materia energia" (o "materia gas") del contratto, senza IVA. Se hai [Octopus Energy Italy](https://github.com/samuelebistoletti/HomeAssistant-OctopusEnergyIT), i campi sono già compilati. Tutto si cambia con **Riconfigura**.
+Il prezzo del fornitore è la voce "materia energia" (o "materia gas") del contratto, senza IVA. Se hai [Octopus Energy Italy](https://github.com/samuelebistoletti/HomeAssistant-OctopusEnergyIT), viene rilevata e i prezzi si collegano da soli. Dopo un aggiornamento ricarica la pagina del browser (Ctrl+F5) per vedere i testi nuovi. Tutto si cambia con **Riconfigura**.
 
 ## Cosa ottieni
 

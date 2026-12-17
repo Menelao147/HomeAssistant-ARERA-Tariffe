@@ -3,51 +3,116 @@
     "step": {
       "user": {
         "title": "ARERA Tariffe",
-        "description": "Scegli le forniture e da dove prendere i prezzi del tuo venditore. Rilevato: {octopus}",
+        "description": "Cosa vuoi calcolare?",
         "data": {
           "luce": "Luce",
           "gas": "Gas",
-          "origine_prezzi": "Prezzi del venditore"
+          "origine_prezzi": "Prezzi del tuo fornitore"
+        },
+        "data_description": {
+          "origine_prezzi": "Il prezzo dell'energia e la quota fissa del contratto, che si sommano ai valori ARERA."
         }
       },
       "luce": {
         "title": "Luce",
-        "description": "I prezzi sono facoltativi: senza, non viene creato il prezzo finito. Il contatore serve solo ai residenti fino a 3 kW, per non pagare l'accisa sui kWh esenti.",
+        "description": "Dati della fornitura di luce.",
         "data": {
-          "residente": "Abitazione di residenza anagrafica",
-          "potenza_kw": "Potenza impegnata",
-          "accisa_luce": "Accisa",
-          "contatore_luce": "Sensore dell'energia prelevata (kWh), per l'esenzione",
-          "prezzo_luce_entita": "Entità col prezzo dell'energia (€/kWh)",
-          "fisso_luce_entita": "Entità con la quota fissa del venditore (€/anno o €/mese)",
-          "prezzo_luce_numero": "Prezzo dell'energia del venditore",
-          "fisso_luce_numero": "Quota fissa del venditore"
+          "residente": "È la casa di residenza",
+          "potenza_kw": "Potenza impegnata"
+        },
+        "data_description": {
+          "potenza_kw": "La trovi in bolletta, di solito 3 o 4,5 kW."
+        },
+        "sections": {
+          "prezzi": {
+            "name": "Prezzi del fornitore",
+            "description": "Facoltativi: senza, non viene calcolato il prezzo finito.",
+            "data": {
+              "prezzo_luce_entita": "Sensore del prezzo",
+              "fisso_luce_entita": "Sensore della quota fissa",
+              "prezzo_luce_numero": "Prezzo",
+              "fisso_luce_numero": "Quota fissa"
+            },
+            "data_description": {
+              "prezzo_luce_entita": "Un sensore con il prezzo della materia prima in €/kWh, senza IVA.",
+              "fisso_luce_entita": "La quota fissa del fornitore, in €/anno o €/mese, senza IVA.",
+              "prezzo_luce_numero": "Il prezzo della materia prima in €/kWh scritto nel contratto, senza IVA.",
+              "fisso_luce_numero": "La quota fissa del fornitore in €/mese, senza IVA."
+            }
+          },
+          "accise": {
+            "name": "Accisa ed esenzione",
+            "data": {
+              "accisa_luce": "Accisa",
+              "contatore_luce": "Contatore dell'energia prelevata"
+            },
+            "data_description": {
+              "accisa_luce": "Lascia il valore proposto se non sai cambiarlo.",
+              "contatore_luce": "Sensore in kWh. Serve solo a chi è residente con potenza fino a 3 kW, per l'esenzione dall'accisa."
+            }
+          }
         }
       },
       "gas": {
         "title": "Gas",
-        "description": "Col contatore lo scaglione segue i consumi dal 1° gennaio; la lettura al 31/12/{anno} serve solo la prima volta. Prezzi e contatore sono facoltativi.",
+        "description": "Dati della fornitura di gas.",
         "data": {
           "regione": "Regione",
-          "classe_contatore": "Classe del contatore",
-          "scaglione": "Scaglione (se non si conosce il consumo dell'anno)",
-          "correggi_imposte": "Correggi le imposte della regione",
-          "contatore_gas": "Sensore con la lettura totale del contatore (m³)",
-          "lettura_31_12": "Lettura del contatore al 31/12",
-          "prezzo_gas_entita": "Entità col prezzo del gas (€/Smc)",
-          "fisso_gas_entita": "Entità con la quota fissa del venditore (€/anno o €/mese)",
-          "prezzo_gas_numero": "Prezzo del gas del venditore",
-          "fisso_gas_numero": "Quota fissa del venditore"
+          "classe_contatore": "Dimensione del contatore"
+        },
+        "data_description": {
+          "regione": "Determina le tariffe di rete e l'addizionale regionale.",
+          "classe_contatore": "È scritta sul contatore e in bolletta (G4, G6…)."
+        },
+        "sections": {
+          "prezzi": {
+            "name": "Prezzi del fornitore",
+            "description": "Facoltativi: senza, non viene calcolato il prezzo finito.",
+            "data": {
+              "prezzo_gas_entita": "Sensore del prezzo",
+              "fisso_gas_entita": "Sensore della quota fissa",
+              "prezzo_gas_numero": "Prezzo",
+              "fisso_gas_numero": "Quota fissa"
+            },
+            "data_description": {
+              "prezzo_gas_entita": "Un sensore con il prezzo della materia prima in €/Smc, senza IVA.",
+              "fisso_gas_entita": "La quota fissa del fornitore, in €/anno o €/mese, senza IVA.",
+              "prezzo_gas_numero": "Il prezzo della materia prima in €/Smc scritto nel contratto, senza IVA.",
+              "fisso_gas_numero": "La quota fissa del fornitore in €/mese, senza IVA."
+            }
+          },
+          "contatore": {
+            "name": "Consumi",
+            "data": {
+              "contatore_gas": "Contatore del gas",
+              "lettura_31_12": "Lettura al 31 dicembre scorso",
+              "scaglione": "Scaglione di consumo"
+            },
+            "data_description": {
+              "contatore_gas": "Sensore con la lettura totale in m³. Serve a calcolare lo scaglione in cui ti trovi.",
+              "lettura_31_12": "Solo la prima volta: la trovi nella bolletta di dicembre.",
+              "scaglione": "Usato solo se non indichi il contatore: quanto gas consumi in un anno (Smc)."
+            }
+          },
+          "imposte_regione": {
+            "name": "Imposte",
+            "data": {
+              "correggi_imposte": "Voglio correggere le imposte"
+            },
+            "data_description": {
+              "correggi_imposte": "Solo se in bolletta vedi aliquote diverse."
+            }
+          }
         }
       },
       "imposte": {
         "title": "Imposte del gas",
         "data": {
           "mezzogiorno": "Accisa ridotta del Mezzogiorno",
-          "addizionale_1": "Addizionale regionale 0-120",
-          "addizionale_2": "Addizionale regionale 121-480",
-          "addizionale_3": "Addizionale regionale 481-1560",
-          "addizionale_4": "Addizionale regionale oltre 1560"
+          "addizionale_1": "Addizionale regionale, 0-120 Smc",
+          "addizionale_2": "Addizionale regionale, 121-480 Smc",
+          "addizionale_3": "Addizionale regionale, 481-1560 Smc",
+          "addizionale_4": "Addizionale regionale, oltre 1560 Smc"
         }
       }
     },
@@ -61,8 +126,9 @@
   "selector": {
     "origine_prezzi": {
       "options": {
-        "entita": "Da entità di Home Assistant",
-        "manuale": "Li scrivo a mano"
+        "octopus": "Automatici da Octopus Energy Italy (rilevata)",
+        "entita": "Leggili da sensori che scelgo io",
+        "manuale": "Li scrivo io"
       }
     },
     "regione": {
