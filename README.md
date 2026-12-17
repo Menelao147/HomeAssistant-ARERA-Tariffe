@@ -10,11 +10,13 @@
   <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=Menelao147&repository=HomeAssistant-ARERA-Tariffe&category=integration"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Apri il repository nel Marketplace di Home Assistant"></a>
 </p>
 
+> **Integrazione non ufficiale.** Non è realizzata, approvata o sostenuta da ARERA (Autorità di Regolazione per Energia Reti e Ambiente), e non è affiliata in alcun modo all'Autorità né ai fornitori citati. Usa solo dati che ARERA pubblica sul proprio sito.
+
 > **I calcoli sono una stima.** Le letture di gas e corrente spesso arrivano in ritardo (per il gas anche una volta al mese), e alcune voci non sono considerate (vedi [Limiti](#limiti)). Fa fede la bolletta.
 
 Il prezzo del fornitore è solo una parte della bolletta. Il resto (rete, oneri, accise, addizionali, IVA) cambia nel tempo. Questa integrazione legge i corrispettivi pubblicati da [ARERA](https://www.arera.it/) e li somma al tuo prezzo, pronto per la dashboard **Energia**.
 
-Per i **clienti domestici del mercato libero**. Non è un prodotto ufficiale di ARERA.
+Per i **clienti domestici del mercato libero**.
 
 ## Installazione
 
