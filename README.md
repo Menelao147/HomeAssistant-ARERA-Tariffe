@@ -90,12 +90,10 @@ Accise, rete e IVA del gas dipendono da quanto hai consumato **dal 1° gennaio**
 
 Restano gli ultimi valori buoni, anche dopo un riavvio, e compare un avviso in **Riparazioni** con il link per segnalarlo. Allega la diagnostica (*Dispositivi e servizi → ARERA Tariffe → Scarica diagnostica*): prezzi ed entità sono oscurati. Un controllo automatico legge ogni giorno i file veri.
 
-## Sviluppo
+## Versioni
 
-```bash
-python3 -m unittest discover tests
-pytest tests_ha   # richiede pytest-homeassistant-custom-component e i requisiti di recorder
-python3 tools/controllo.py   # legge i file veri di ARERA
-```
+`ANNO.SETTIMANA.PROGRESSIVO`, con una quarta cifra per le correzioni: `2026.51.1` è la prima release della settimana 51 del 2026, `2026.51.1.1` una sua correzione. Cosa cambia è scritto nelle note di ogni [release](https://github.com/Menelao147/HomeAssistant-ARERA-Tariffe/releases).
+
+Per contribuire vedi [CONTRIBUTING](CONTRIBUTING.md).
 
 Licenza [MIT](LICENSE).
