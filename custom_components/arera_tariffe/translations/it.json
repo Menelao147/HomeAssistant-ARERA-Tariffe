@@ -1,0 +1,86 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ARERA Tariffe",
+        "description": "Scegli le forniture. I campi di una fornitura non attivata vengono ignorati.",
+        "data": {
+          "luce": "Luce",
+          "residente": "Abitazione di residenza anagrafica",
+          "potenza_kw": "Potenza impegnata",
+          "gas": "Gas",
+          "ambito": "Ambito tariffario del gas",
+          "consumo_annuo_gas": "Consumo annuo di gas",
+          "classe_contatore": "Classe del contatore del gas"
+        }
+      },
+      "reconfigure": {
+        "title": "ARERA Tariffe",
+        "description": "Scegli le forniture. I campi di una fornitura non attivata vengono ignorati.",
+        "data": {
+          "luce": "Luce",
+          "residente": "Abitazione di residenza anagrafica",
+          "potenza_kw": "Potenza impegnata",
+          "gas": "Gas",
+          "ambito": "Ambito tariffario del gas",
+          "consumo_annuo_gas": "Consumo annuo di gas",
+          "classe_contatore": "Classe del contatore del gas"
+        }
+      }
+    },
+    "error": {
+      "nessuna_fornitura": "Attiva almeno una fornitura"
+    },
+    "abort": {
+      "reconfigure_successful": "Configurazione aggiornata"
+    }
+  },
+  "selector": {
+    "ambito": {
+      "options": {
+        "nord_occidentale": "Valle d'Aosta, Piemonte, Liguria",
+        "nord_orientale": "Lombardia, Trentino-Alto Adige, Veneto, Friuli-Venezia Giulia, Emilia-Romagna",
+        "centrale": "Toscana, Umbria, Marche",
+        "centro_sud_orientale": "Abruzzo, Molise, Puglia, Basilicata",
+        "centro_sud_occidentale": "Lazio, Campania",
+        "meridionale": "Calabria, Sicilia",
+        "sardegna": "Sardegna"
+      }
+    },
+    "classe_contatore": {
+      "options": {
+        "fino_a_g6": "Fino a G6 (domestico)",
+        "g10_g40": "G10 - G40",
+        "oltre_g40": "Oltre G40"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "cdispd": {
+        "name": "CdispD"
+      },
+      "rete_energia": {
+        "name": "Rete, quota energia"
+      },
+      "oneri_energia": {
+        "name": "Oneri, quota energia"
+      },
+      "totale_variabile": {
+        "name": "Totale variabile"
+      },
+      "quota_fissa": {
+        "name": "Quota fissa"
+      },
+      "quota_potenza": {
+        "name": "Quota potenza"
+      },
+      "totale_fisso": {
+        "name": "Totale fisso"
+      },
+      "mese": {
+        "name": "Mese di riferimento"
+      }
+    }
+  }
+}
