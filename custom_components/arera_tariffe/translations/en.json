@@ -3,30 +3,50 @@
     "step": {
       "user": {
         "title": "ARERA Tariffe",
-        "description": "Choose your supplies. Fields of a disabled supply are ignored.",
+        "description": "Choose your supplies and where supplier prices come from. Detected: {octopus}",
         "data": {
           "luce": "Electricity",
-          "residente": "Primary residence",
-          "potenza_kw": "Contracted power",
           "gas": "Gas",
-          "ambito": "Gas tariff area",
-          "classe_contatore": "Gas meter class",
-          "scaglione": "Gas bracket (if no sensor is given)",
-          "entita_consumo_gas": "Gas used since 1 January (sensor, Smc)"
+          "origine_prezzi": "Supplier prices"
         }
       },
-      "reconfigure": {
-        "title": "ARERA Tariffe",
-        "description": "Choose your supplies. Fields of a disabled supply are ignored.",
+      "luce": {
+        "title": "Electricity",
+        "description": "Prices are optional: without them no final price is created. The default excise ignores the exemption for residents up to 3 kW.",
         "data": {
-          "luce": "Electricity",
           "residente": "Primary residence",
           "potenza_kw": "Contracted power",
-          "gas": "Gas",
-          "ambito": "Gas tariff area",
-          "classe_contatore": "Gas meter class",
-          "scaglione": "Gas bracket (if no sensor is given)",
-          "entita_consumo_gas": "Gas used since 1 January (sensor, Smc)"
+          "accisa_luce": "Excise",
+          "prezzo_luce_entita": "Energy price entity (€/kWh)",
+          "fisso_luce_entita": "Supplier standing charge entity (yearly or monthly)",
+          "prezzo_luce_numero": "Supplier energy price",
+          "fisso_luce_numero": "Supplier standing charge"
+        }
+      },
+      "gas": {
+        "title": "Gas",
+        "description": "With a meter the bracket follows usage since 1 January; the 31/12/{anno} reading is only needed once. Prices and meter are optional.",
+        "data": {
+          "regione": "Region",
+          "classe_contatore": "Meter class",
+          "scaglione": "Bracket (if yearly usage is unknown)",
+          "correggi_imposte": "Override regional taxes",
+          "contatore_gas": "Total meter reading sensor (m³)",
+          "lettura_31_12": "Meter reading on 31/12",
+          "prezzo_gas_entita": "Gas price entity (€/Smc)",
+          "fisso_gas_entita": "Supplier standing charge entity (yearly or monthly)",
+          "prezzo_gas_numero": "Supplier gas price",
+          "fisso_gas_numero": "Supplier standing charge"
+        }
+      },
+      "imposte": {
+        "title": "Gas taxes",
+        "data": {
+          "mezzogiorno": "Reduced southern Italy excise",
+          "addizionale_1": "Regional surtax 0-120",
+          "addizionale_2": "Regional surtax 121-480",
+          "addizionale_3": "Regional surtax 481-1560",
+          "addizionale_4": "Regional surtax over 1560"
         }
       }
     },
@@ -38,15 +58,34 @@
     }
   },
   "selector": {
-    "ambito": {
+    "origine_prezzi": {
       "options": {
-        "nord_occidentale": "Valle d'Aosta, Piemonte, Liguria",
-        "nord_orientale": "Lombardia, Trentino-Alto Adige, Veneto, Friuli-Venezia Giulia, Emilia-Romagna",
-        "centrale": "Toscana, Umbria, Marche",
-        "centro_sud_orientale": "Abruzzo, Molise, Puglia, Basilicata",
-        "centro_sud_occidentale": "Lazio, Campania",
-        "meridionale": "Calabria, Sicilia",
-        "sardegna": "Sardegna"
+        "entita": "From Home Assistant entities",
+        "manuale": "Typed by hand"
+      }
+    },
+    "regione": {
+      "options": {
+        "abruzzo": "Abruzzo",
+        "basilicata": "Basilicata",
+        "calabria": "Calabria",
+        "campania": "Campania",
+        "emilia_romagna": "Emilia-Romagna",
+        "friuli_venezia_giulia": "Friuli-Venezia Giulia",
+        "lazio": "Lazio",
+        "liguria": "Liguria",
+        "lombardia": "Lombardia",
+        "marche": "Marche",
+        "molise": "Molise",
+        "piemonte": "Piemonte",
+        "puglia": "Puglia",
+        "sardegna": "Sardegna",
+        "sicilia": "Sicilia",
+        "toscana": "Toscana",
+        "trentino_alto_adige": "Trentino-Alto Adige",
+        "umbria": "Umbria",
+        "valle_d_aosta": "Valle d'Aosta",
+        "veneto": "Veneto"
       }
     },
     "classe_contatore": {
@@ -65,6 +104,12 @@
         "80000": "5001 - 80000",
         "200000": "80001 - 200000"
       }
+    }
+  },
+  "issues": {
+    "formato": {
+      "title": "ARERA: {tipo} data not readable",
+      "description": "The ARERA file or page seems to have changed: {errore}. The last good values are kept. Open the link to report it and attach the integration diagnostics."
     }
   },
   "entity": {
@@ -89,6 +134,15 @@
       },
       "totale_fisso": {
         "name": "Total fixed"
+      },
+      "prezzo_finito": {
+        "name": "Final price"
+      },
+      "fisso_finito": {
+        "name": "Final monthly fixed cost"
+      },
+      "consumo_anno": {
+        "name": "Used since 1 January"
       },
       "mese": {
         "name": "Reference month"

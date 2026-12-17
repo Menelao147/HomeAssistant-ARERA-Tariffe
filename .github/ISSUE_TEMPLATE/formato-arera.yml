@@ -1,0 +1,22 @@
+name: ARERA non si legge più
+description: L'integrazione segnala che i dati ARERA sono cambiati
+title: "Dati ARERA non leggibili"
+labels: ["formato-arera"]
+body:
+  - type: input
+    id: versione
+    attributes:
+      label: Versione dell'integrazione
+    validations:
+      required: true
+  - type: textarea
+    id: errore
+    attributes:
+      label: Messaggio in Riparazioni
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostica
+    attributes:
+      label: Diagnostica
+      description: Impostazioni → Dispositivi e servizi → ARERA Tariffe → Scarica diagnostica. Prezzi e letture sono già oscurati.

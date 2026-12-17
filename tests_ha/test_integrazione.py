@@ -1,0 +1,127 @@
+"""Configurazione a passi, sensori e protezioni dentro Home Assistant."""
+
+from unittest.mock import patch
+
+from aiohttp import ClientError
+
+from fabbrica import foglio_gas, foglio_luce, xlsx
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.helpers import issue_registry as ir
+
+from custom_components.arera_tariffe.coordinator import AreraCoordinator
+
+DOMINIO = "arera_tariffe"
+FILE = {"luce": xlsx({"novembre 2026": foglio_luce()}),
+        "gas": xlsx({"novembre 2026": foglio_gas()})}
+
+
+def _finto(contenuti):
+    async def _file(self):
+        dato = contenuti[self.tipo]
+        if isinstance(dato, Exception):
+            raise dato
+        return dato
+    return patch.object(AreraCoordinator, "_file", _file)
+
+
+async def _passo(hass, esito, dati):
+    return await hass.config_entries.flow.async_configure(esito["flow_id"], dati)
+
+
+async def _configura(hass):
+    hass.states.async_set("sensor.lettura", "1400", {"recorded_at": "2026-11-30"})
+    esito = await hass.config_entries.flow.async_init(DOMINIO, context={"source": "user"})
+    esito = await _passo(hass, esito, {"luce": True, "gas": True, "origine_prezzi": "manuale"})
+    assert esito["step_id"] == "luce"
+    esito = await _passo(hass, esito, {"residente": True, "potenza_kw": 3, "accisa_luce": 0.0227,
+                                       "prezzo_luce_numero": 0.1, "fisso_luce_numero": 6})
+    assert esito["step_id"] == "gas"
+    with patch("homeassistant.util.dt.now") as adesso:
+        from datetime import datetime
+        adesso.return_value = datetime(2026, 12, 17, 12)
+        esito = await _passo(hass, esito, {
+            "regione": "lombardia", "classe_contatore": "fino_a_g6", "scaglione": "120",
+            "correggi_imposte": False, "contatore_gas": "sensor.lettura",
+            "lettura_31_12": 1000, "prezzo_gas_numero": 0.3, "fisso_gas_numero": 7})
+        await hass.async_block_till_done()
+    assert esito["type"] == "create_entry", esito
+    assert esito["data"]["anno_lettura"] == 2025
+    return esito["result"]
+
+
+def _stato(hass, voce, tipo, chiave):
+    from homeassistant.helpers import entity_registry as er
+    entita = er.async_get(hass).async_get_entity_id(
+        "sensor", DOMINIO, f"{voce.entry_id}_{tipo}_{chiave}")
+    return hass.states.get(entita)
+
+
+async def test_configurazione_e_prezzi(hass):
+    with _finto(FILE):
+        voce = await _configura(hass)
+    assert float(_stato(hass, voce, "luce", "prezzo_finito").state) == round(
+        (0.1 + 0.01 + 0.02 + 0.03 + 0.0227) * 1.1, 6)
+    assert _stato(hass, voce, "gas", "mese").state == "2026-11"
+    assert _stato(hass, voce, "gas", "prezzo_finito") is not None
+
+
+async def test_solo_luce_da_entita(hass):
+    hass.states.async_set("sensor.prezzo", "0.2", {"unit_of_measurement": "€/kWh"})
+    hass.states.async_set("sensor.fisso", "72", {"unit_of_measurement": "€/anno"})
+    with _finto(FILE):
+        esito = await hass.config_entries.flow.async_init(DOMINIO, context={"source": "user"})
+        esito = await _passo(hass, esito, {"luce": True, "gas": False, "origine_prezzi": "entita"})
+        esito = await _passo(hass, esito, {
+            "residente": True, "potenza_kw": 3, "accisa_luce": 0.0227,
+            "prezzo_luce_entita": "sensor.prezzo", "fisso_luce_entita": "sensor.fisso"})
+        await hass.async_block_till_done()
+        voce = esito["result"]
+        assert float(_stato(hass, voce, "luce", "fisso_finito").state) == (6 + 2 + 3) * 1.1
+        hass.states.async_set("sensor.prezzo", "0.3", {"unit_of_measurement": "€/kWh"})
+        await hass.async_block_till_done()
+    assert float(_stato(hass, voce, "luce", "prezzo_finito").state) == round(
+        (0.3 + 0.06 + 0.0227) * 1.1, 6)
+
+
+async def test_formato_cambiato_e_riavvio(hass):
+    with _finto(FILE):
+        voce = await _configura(hass)
+    # File illeggibile per la luce, rete assente per il gas, poi ricarica
+    with _finto({"luce": b"non e un file", "gas": ClientError("giu")}):
+        assert await hass.config_entries.async_reload(voce.entry_id)
+        await hass.async_block_till_done()
+    assert _stato(hass, voce, "luce", "cdispd").state == "0.01"
+    assert _stato(hass, voce, "gas", "mese").state == "2026-11"
+    assert ir.async_get(hass).async_get_issue(DOMINIO, "formato_luce")
+    assert not ir.async_get(hass).async_get_issue(DOMINIO, "formato_gas")
+
+
+async def test_riconfigurazione(hass):
+    with _finto(FILE):
+        voce = await _configura(hass)
+        esito = await voce.start_reconfigure_flow(hass)
+        esito = await _passo(hass, esito, {"luce": False, "gas": True, "origine_prezzi": "manuale"})
+        assert esito["step_id"] == "gas"
+        esito = await _passo(hass, esito, {
+            "regione": "emilia_romagna", "classe_contatore": "fino_a_g6", "scaglione": "480",
+            "correggi_imposte": True})
+        assert esito["step_id"] == "imposte"
+        esito = await _passo(hass, esito, {
+            "mezzogiorno": False, "addizionale_1": 0.022, "addizionale_2": 0.03,
+            "addizionale_3": 0.03, "addizionale_4": 0.03})
+        await hass.async_block_till_done()
+    assert esito["reason"] == "reconfigure_successful"
+    assert "contatore_gas" not in voce.data and "anno_lettura" not in voce.data
+
+
+async def test_migrazione_dalla_0_2(hass):
+    voce = MockConfigEntry(domain=DOMINIO, version=1, data={
+        "luce": True, "residente": True, "potenza_kw": 3, "gas": True,
+        "ambito": "nord_orientale", "scaglione": "480", "classe_contatore": "fino_a_g6"})
+    voce.add_to_hass(hass)
+    with _finto(FILE):
+        assert await hass.config_entries.async_setup(voce.entry_id)
+        await hass.async_block_till_done()
+    assert voce.version == 2 and voce.data["regione"] and "ambito" not in voce.data
+    assert _stato(hass, voce, "gas", "totale_variabile") is not None
+    assert _stato(hass, voce, "gas", "prezzo_finito") is None

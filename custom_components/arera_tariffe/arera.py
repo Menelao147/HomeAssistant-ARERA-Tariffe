@@ -47,9 +47,22 @@ def trova_link(tipo: str, html: str) -> str:
     trovati = [(int(m.group(1)), m.group(0))
                for m in re.finditer(_LINK[tipo], html)]
     if not trovati:
+        # Il nome è cambiato: qualunque foglio "libero domestico" della fornitura
+        parola = "elettric" if tipo == "luce" else "gas"
+        trovati = [(int(max(re.findall(r"20\d\d", u), default="0")), u)
+                   for u in re.findall(r'href="([^"]+\.xlsx)"', html)
+                   if all(p in u.lower() for p in ("libero", "domestic", parola))]
+    if not trovati:
         raise FormatoInatteso(f"nessun file {tipo} nella pagina ARERA")
     url = max(trovati)[1]
     return url if url.startswith("https://") else BASE + url
+
+
+def candidati(tipo: str, anno: int) -> list[str]:
+    """Indirizzi previsti se la pagina non dà il link: anno in corso e precedente."""
+    nome = "elettrico" if tipo == "luce" else "gas"
+    return [f"{BASE}/fileadmin/area_operatori/prezzi_e_tariffe/"
+            f"Corrispettivi_libero_{nome}_domestico_{a}.xlsx" for a in (anno, anno - 1)]
 
 
 def _mese(nome: str) -> tuple[int, int] | None:
@@ -221,3 +234,31 @@ def leggi_gas(dati: bytes, ambito: str, classe: str = CLASSI[0]) -> Gas:
         fissa_anno=_totale(fissa, col, "rete") + oneri_fissi,
         scaglioni=scaglioni,
     )
+
+
+# Intervalli plausibili: fuori da qui il file è stato letto dalla colonna sbagliata
+_LIMITI = {
+    "cdispd": (0.001, 0.2), "rete_energia": (0.0, 0.2), "oneri_energia": (0.0, 0.2),
+    "fissa_anno": (0.0, 500.0), "potenza_kw_anno": (1.0, 200.0),
+}
+
+
+def controlla(dati: Luce | Gas) -> None:
+    """Scarta valori impossibili, piuttosto che mostrarli."""
+    if isinstance(dati, Luce):
+        for nome, (minimo, massimo) in _LIMITI.items():
+            if not minimo <= getattr(dati, nome) <= massimo:
+                raise FormatoInatteso(f"{nome} fuori scala: {getattr(dati, nome)}")
+        return
+    if not -100 <= dati.fissa_anno <= 3000:
+        raise FormatoInatteso(f"quota fissa gas fuori scala: {dati.fissa_anno}")
+    for limite, (rete, oneri) in dati.scaglioni.items():
+        if not (0.01 <= rete <= 1.0 and -0.5 <= oneri <= 0.5):
+            raise FormatoInatteso(f"scaglione {limite} fuori scala: {rete}, {oneri}")
+
+
+def da_dizionario(tipo: str, d: dict) -> Luce | Gas:
+    """Ricrea i dati salvati su disco (in JSON le chiavi diventano testo)."""
+    if tipo == "luce":
+        return Luce(**d)
+    return Gas(**{**d, "scaglioni": {int(k): tuple(v) for k, v in d["scaglioni"].items()}})

@@ -3,30 +3,50 @@
     "step": {
       "user": {
         "title": "ARERA Tariffe",
-        "description": "Scegli le forniture. I campi di una fornitura non attivata vengono ignorati.",
+        "description": "Scegli le forniture e da dove prendere i prezzi del tuo venditore. Rilevato: {octopus}",
         "data": {
           "luce": "Luce",
-          "residente": "Abitazione di residenza anagrafica",
-          "potenza_kw": "Potenza impegnata",
           "gas": "Gas",
-          "ambito": "Ambito tariffario del gas",
-          "classe_contatore": "Classe del contatore del gas",
-          "scaglione": "Scaglione del gas (se non indichi un sensore)",
-          "entita_consumo_gas": "Sensore dei consumi di gas dal 1° gennaio (Smc)"
+          "origine_prezzi": "Prezzi del venditore"
         }
       },
-      "reconfigure": {
-        "title": "ARERA Tariffe",
-        "description": "Scegli le forniture. I campi di una fornitura non attivata vengono ignorati.",
+      "luce": {
+        "title": "Luce",
+        "description": "I prezzi sono facoltativi: senza, non viene creato il prezzo finito. L'accisa proposta non considera l'esenzione dei residenti fino a 3 kW.",
         "data": {
-          "luce": "Luce",
           "residente": "Abitazione di residenza anagrafica",
           "potenza_kw": "Potenza impegnata",
-          "gas": "Gas",
-          "ambito": "Ambito tariffario del gas",
-          "classe_contatore": "Classe del contatore del gas",
-          "scaglione": "Scaglione del gas (se non indichi un sensore)",
-          "entita_consumo_gas": "Sensore dei consumi di gas dal 1° gennaio (Smc)"
+          "accisa_luce": "Accisa",
+          "prezzo_luce_entita": "Entità col prezzo dell'energia (€/kWh)",
+          "fisso_luce_entita": "Entità con la quota fissa del venditore (€/anno o €/mese)",
+          "prezzo_luce_numero": "Prezzo dell'energia del venditore",
+          "fisso_luce_numero": "Quota fissa del venditore"
+        }
+      },
+      "gas": {
+        "title": "Gas",
+        "description": "Col contatore lo scaglione segue i consumi dal 1° gennaio; la lettura al 31/12/{anno} serve solo la prima volta. Prezzi e contatore sono facoltativi.",
+        "data": {
+          "regione": "Regione",
+          "classe_contatore": "Classe del contatore",
+          "scaglione": "Scaglione (se non si conosce il consumo dell'anno)",
+          "correggi_imposte": "Correggi le imposte della regione",
+          "contatore_gas": "Sensore con la lettura totale del contatore (m³)",
+          "lettura_31_12": "Lettura del contatore al 31/12",
+          "prezzo_gas_entita": "Entità col prezzo del gas (€/Smc)",
+          "fisso_gas_entita": "Entità con la quota fissa del venditore (€/anno o €/mese)",
+          "prezzo_gas_numero": "Prezzo del gas del venditore",
+          "fisso_gas_numero": "Quota fissa del venditore"
+        }
+      },
+      "imposte": {
+        "title": "Imposte del gas",
+        "data": {
+          "mezzogiorno": "Accisa ridotta del Mezzogiorno",
+          "addizionale_1": "Addizionale regionale 0-120",
+          "addizionale_2": "Addizionale regionale 121-480",
+          "addizionale_3": "Addizionale regionale 481-1560",
+          "addizionale_4": "Addizionale regionale oltre 1560"
         }
       }
     },
@@ -38,15 +58,34 @@
     }
   },
   "selector": {
-    "ambito": {
+    "origine_prezzi": {
       "options": {
-        "nord_occidentale": "Valle d'Aosta, Piemonte, Liguria",
-        "nord_orientale": "Lombardia, Trentino-Alto Adige, Veneto, Friuli-Venezia Giulia, Emilia-Romagna",
-        "centrale": "Toscana, Umbria, Marche",
-        "centro_sud_orientale": "Abruzzo, Molise, Puglia, Basilicata",
-        "centro_sud_occidentale": "Lazio, Campania",
-        "meridionale": "Calabria, Sicilia",
-        "sardegna": "Sardegna"
+        "entita": "Da entità di Home Assistant",
+        "manuale": "Li scrivo a mano"
+      }
+    },
+    "regione": {
+      "options": {
+        "abruzzo": "Abruzzo",
+        "basilicata": "Basilicata",
+        "calabria": "Calabria",
+        "campania": "Campania",
+        "emilia_romagna": "Emilia-Romagna",
+        "friuli_venezia_giulia": "Friuli-Venezia Giulia",
+        "lazio": "Lazio",
+        "liguria": "Liguria",
+        "lombardia": "Lombardia",
+        "marche": "Marche",
+        "molise": "Molise",
+        "piemonte": "Piemonte",
+        "puglia": "Puglia",
+        "sardegna": "Sardegna",
+        "sicilia": "Sicilia",
+        "toscana": "Toscana",
+        "trentino_alto_adige": "Trentino-Alto Adige",
+        "umbria": "Umbria",
+        "valle_d_aosta": "Valle d'Aosta",
+        "veneto": "Veneto"
       }
     },
     "classe_contatore": {
@@ -65,6 +104,12 @@
         "80000": "5001 - 80000",
         "200000": "80001 - 200000"
       }
+    }
+  },
+  "issues": {
+    "formato": {
+      "title": "ARERA: dati di {tipo} non leggibili",
+      "description": "Il file o la pagina di ARERA sembrano cambiati: {errore}. Restano gli ultimi valori buoni. Apri il link per segnalarlo e allega la diagnostica dell'integrazione."
     }
   },
   "entity": {
@@ -89,6 +134,15 @@
       },
       "totale_fisso": {
         "name": "Totale fisso"
+      },
+      "prezzo_finito": {
+        "name": "Prezzo finito"
+      },
+      "fisso_finito": {
+        "name": "Fisso finito mensile"
+      },
+      "consumo_anno": {
+        "name": "Consumo dal 1° gennaio"
       },
       "mese": {
         "name": "Mese di riferimento"

@@ -6,36 +6,34 @@ Integrazione **non ufficiale** per Home Assistant: legge i corrispettivi di luce
 
 | Luce | Gas |
 |---|---|
-| CdispD (€/kWh) | |
-| Rete e oneri, quota energia (€/kWh) | Rete e oneri, quota energia (€/Smc) |
-| Totale variabile (€/kWh) | Totale variabile (€/Smc) |
-| Quota fissa, quota potenza, totale fisso (€/mese) | Quota fissa (€/mese) |
-| Mese di riferimento | Mese di riferimento |
+| CdispD, rete e oneri (€/kWh) | Rete e oneri dello scaglione in corso (€/Smc) |
+| Quota fissa e quota potenza (€/mese) | Quota fissa (€/mese) |
+| **Prezzo finito** (€/kWh) e fisso finito mensile | **Prezzo finito** (€/m³) e fisso finito mensile |
+| Mese di riferimento | Consumo dal 1° gennaio, mese di riferimento |
 
-I file vengono controllati ogni 12 ore. Viene usato il mese più recente pubblicato, che può essere precedente a quello in corso. Se ARERA non risponde resta l'ultimo valore letto.
+## Installazione e configurazione
 
-## Cosa non comprende
+In HACS: *Repository personalizzati* → questo repository, categoria *Integrazione*. Oppure copia `custom_components/arera_tariffe` in `config/custom_components/`. Riavvia e aggiungi **ARERA Tariffe**.
 
-Prezzo della materia prima e commercializzazione (li decide il venditore), accise, addizionali e IVA.
+La configurazione è a passi: forniture (luce, gas o entrambe), poi solo i campi che servono. I prezzi del venditore si scrivono a mano o si prendono da entità; con [Octopus Energy Italy](https://github.com/samuelebistoletti/HomeAssistant-OctopusEnergyIT) i campi sono già compilati. Tutto si cambia con *Riconfigura*.
 
-Per il gas lo scaglione dipende dai consumi **dal 1° gennaio**, non dal consumo annuo: indica un sensore che li conta (per esempio un contatore `utility_meter` annuale sul contatore del gas) e il valore segue lo scaglione in corso. Senza sensore si usa lo scaglione scelto in configurazione. I valori di tutti gli scaglioni sono negli attributi. La voce QT è calcolata da ARERA per un potere calorifico di 0,03852 GJ/Smc.
+### Gas: scaglioni
 
-## Installazione
+Accise, rete e IVA del gas dipendono da quanto si è consumato **dal 1° gennaio**. Indica il sensore con la lettura totale del contatore e, la prima volta, la lettura al 31/12: poi l'integrazione fa da sola. Se il sensore ha l'attributo `recorded_at`, conta la data della lettura.
 
-In HACS: *Repository personalizzati* → questo repository, categoria *Integrazione*. Oppure copia `custom_components/arera_tariffe` in `config/custom_components/`. Riavvia Home Assistant e aggiungi l'integrazione **ARERA Tariffe**.
+## Limiti
 
-## Prezzo finito di un kWh
+- Accisa luce: l'esenzione dei residenti fino a 3 kW non è calcolata (correggi l'accisa a mano se serve).
+- Addizionali regionali: valori da fonti non ufficiali ([Italiangas](https://www.italiangas.it/informazioni-utili/aliquote-delle-imposte/), [luce-gas.it](https://luce-gas.it/guida/bolletta/gas/imposte)); alcune regioni variano per zona, correggili in configurazione.
+- Sconti, adeguamento PCS e fasce orarie non sono considerati.
 
-Sensore template di esempio. Sostituisci i nomi delle entità con le tue; accisa e IVA vanno controllate sulla tua bolletta.
+## Se ARERA cambia i file
 
-```jinja
-{{ ((states('sensor.prezzo_materia_energia') | float
-     + states('sensor.arera_luce_totale_variabile') | float
-     + 0.0227) * 1.10) | round(6) }}
-```
+Restano gli ultimi valori buoni, anche dopo un riavvio, e compare un avviso in *Riparazioni* con il link per aprire una segnalazione. Un controllo automatico su GitHub legge ogni giorno i file veri e apre una issue se non ci riesce.
 
 ## Prove
 
 ```bash
 python3 -m unittest discover tests
+pytest tests_ha   # richiede pytest-homeassistant-custom-component
 ```

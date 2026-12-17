@@ -1,54 +1,26 @@
 """Prove del lettore con un file costruito qui (valori inventati)."""
 
 import importlib.util
-import io
 import sys
 import unittest
-import zipfile
+from datetime import date
 from pathlib import Path
-from xml.sax.saxutils import escape
 
-_percorso = Path(__file__).parents[1] / "custom_components/arera_tariffe/arera.py"
-_spec = importlib.util.spec_from_file_location("arera", _percorso)
-arera = importlib.util.module_from_spec(_spec)
-sys.modules["arera"] = arera
-_spec.loader.exec_module(arera)
-
-_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
-_REL = "http://schemas.openxmlformats.org/officeDocument/2006/relationships"
+_radice = Path(__file__).parents[1]
+sys.path.insert(0, str(_radice / "tests"))
+from fabbrica import foglio_gas, foglio_luce as _foglio_luce, xlsx as _xlsx  # noqa: E402
 
 
-def _xlsx(fogli):
-    def cella(rif, v):
-        if isinstance(v, str):
-            return f'<c r="{rif}" t="str"><v>{escape(v)}</v></c>'
-        return f'<c r="{rif}"><v>{v}</v></c>'
-
-    buf = io.BytesIO()
-    with zipfile.ZipFile(buf, "w") as z:
-        elenco = "".join(f'<sheet name="{n}" r:id="r{i}"/>' for i, n in enumerate(fogli))
-        z.writestr("xl/workbook.xml",
-                   f'<workbook xmlns="{_NS}" xmlns:r="{_REL}"><sheets>{elenco}</sheets></workbook>')
-        rel = "".join(f'<Relationship Id="r{i}" Target="worksheets/s{i}.xml"/>'
-                      for i in range(len(fogli)))
-        z.writestr("xl/_rels/workbook.xml.rels", f"<Relationships>{rel}</Relationships>")
-        for i, righe in enumerate(fogli.values()):
-            dati = "".join(cella(k, v) for k, v in righe.items())
-            z.writestr(f"xl/worksheets/s{i}.xml",
-                       f'<worksheet xmlns="{_NS}"><sheetData><row>{dati}</row></sheetData></worksheet>')
-    return buf.getvalue()
+def _carica(nome):
+    percorso = _radice / f"custom_components/arera_tariffe/{nome}.py"
+    spec = importlib.util.spec_from_file_location(nome, percorso)
+    modulo = importlib.util.module_from_spec(spec)
+    sys.modules[nome] = modulo
+    spec.loader.exec_module(modulo)
+    return modulo
 
 
-def _foglio_luce(cdispd):
-    return {
-        "B10": "ABITAZIONI DI RESIDENZE ANAGRAFICHE",
-        "I11": "Tariffa per l'uso della rete elettrica", "L11": "Oneri generali di sistema",
-        "C12": "dispacciamento", "D12": "σ1", "F12": "σ3", "J12": "ASOS",
-        "B14": "Quota energia (euro/kWh)", "C14": cdispd, "F14": 0.01,
-        "I14": 0.02, "J14": 0.03, "L14": 0.03,
-        "B15": "Quota fissa (euro/anno)", "D15": 24, "I15": 24, "L15": 0,
-        "B16": "Quota potenza (euro/kW/anno)", "I16": 12, "L16": 0,
-    }
+arera, imposte, contatore = (_carica(n) for n in ("arera", "imposte", "contatore"))
 
 
 class TestArera(unittest.TestCase):
@@ -61,14 +33,7 @@ class TestArera(unittest.TestCase):
         self.assertEqual((luce.fissa_anno, luce.potenza_kw_anno), (24, 12))
 
     def test_gas_scaglione(self):
-        foglio = {
-            "B9": "Lombardia", "K10": "Tariffa per l'uso della rete", "O10": "Oneri generali",
-            "C11": "τ1", "B12": "Quota energia (euro/Smc)",
-            "B19": "Quota fissa (euro/anno)", "C20": 60, "K20": 60, "O20": -12, "K21": 500,
-        }
-        for i in range(6):
-            foglio[f"K{13 + i}"] = 0.2 + i / 100
-            foglio[f"O{13 + i}"] = 0.05
+        foglio = foglio_gas()
         gas = arera.leggi_gas(_xlsx({"marzo 2027": foglio}), "nord_orientale")
         # Scaglione in base ai consumi dal 1° gennaio: ai limiti si passa al successivo
         for consumo, limite in ((0, 120), (119, 120), (120, 480), (400, 480),
@@ -87,6 +52,53 @@ class TestArera(unittest.TestCase):
     def test_formato_inatteso(self):
         with self.assertRaises(arera.FormatoInatteso):
             arera.leggi_luce(_xlsx({"Note": {"B1": "x"}}))
+
+
+    def test_cambio_anno_e_nome(self):
+        nomi = arera.candidati("luce", 2027)
+        self.assertTrue(nomi[0].endswith("_2027.xlsx") and nomi[1].endswith("_2026.xlsx"))
+        nuovo = '<a href="/x/corrispettivi-libero-domestico-gas-2027.xlsx">'
+        self.assertTrue(arera.trova_link("gas", nuovo).endswith("gas-2027.xlsx"))
+
+    def test_fuori_scala_e_salvataggio(self):
+        luce = arera.leggi_luce(_xlsx({"marzo 2027": _foglio_luce(0.01)}))
+        arera.controlla(luce)
+        with self.assertRaises(arera.FormatoInatteso):
+            arera.controlla(arera.leggi_luce(_xlsx({"marzo 2027": _foglio_luce(23.0)})))
+        gas = arera.leggi_gas(_xlsx({"marzo 2027": foglio_gas()}), "nord_orientale")
+        arera.controlla(gas)
+        import dataclasses, json
+        ritorno = json.loads(json.dumps(dataclasses.asdict(gas)))
+        self.assertEqual(arera.da_dizionario("gas", ritorno), gas)
+
+
+class TestContatore(unittest.TestCase):
+    def test_anno(self):
+        letture = {}
+        self.assertIsNone(contatore.consumo(letture, date(2026, 12, 1)))
+        contatore.registra(letture, 1000, date(2025, 12, 31))
+        contatore.registra(letture, 1400, date(2026, 11, 30))
+        self.assertEqual(contatore.consumo(letture, date(2026, 12, 17)), 400)
+        # La lettura di dicembre arriva a gennaio: non va nell'anno nuovo
+        self.assertEqual(contatore.consumo(letture, date(2027, 1, 5)), None)
+        contatore.registra(letture, 1500, date(2026, 12, 31))
+        self.assertEqual(contatore.consumo(letture, date(2027, 1, 20)), 0)
+        contatore.registra(letture, 1620, date(2027, 1, 31))
+        self.assertEqual(contatore.consumo(letture, date(2027, 2, 10)), 120)
+        self.assertFalse(contatore.registra(letture, 1, date(2027, 1, 1)))
+
+
+class TestPrezzi(unittest.TestCase):
+    def test_scaglioni_e_iva(self):
+        add = imposte.REGIONI["emilia_romagna"][3]
+        for limite, accisa, addizionale, iva in ((120, 0.044, 0.022, 1.10),
+                                                 (480, 0.175, 0.03099, 1.10),
+                                                 (1560, 0.170, 0.03099, 1.22)):
+            self.assertAlmostEqual(
+                imposte.prezzo_gas(0.3, 0.2, 0.1, limite, False, add),
+                (0.6 + accisa + addizionale) * iva)
+        self.assertAlmostEqual(imposte.prezzo_luce(0.1, 0.01, 0.02, 0.03),
+                               (0.16 + 0.0227) * 1.1)
 
 
 if __name__ == "__main__":
