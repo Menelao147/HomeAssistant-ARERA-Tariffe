@@ -1,0 +1,22 @@
+name: Qualcosa non funziona
+description: Errore in configurazione, sensori o aggiornamento
+labels: ["bug"]
+body:
+  - type: input
+    id: versione
+    attributes:
+      label: Versione dell'integrazione e di Home Assistant
+    validations:
+      required: true
+  - type: textarea
+    id: problema
+    attributes:
+      label: Cosa succede e cosa ti aspettavi
+      description: Come si riproduce il problema.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostica
+    attributes:
+      label: Diagnostica e registro
+      description: ARERA Tariffe → Scarica diagnostica (prezzi ed entità sono oscurati). Non allegare bollette.

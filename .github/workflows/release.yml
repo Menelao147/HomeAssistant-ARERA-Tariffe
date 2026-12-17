@@ -1,0 +1,22 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*", "20*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Il tag deve coincidere con la versione del manifest
+        run: |
+          versione=$(python3 -c "import json; print(json.load(open('custom_components/arera_tariffe/manifest.json'))['version'])")
+          test "${GITHUB_REF_NAME#v}" = "$versione"
+      - name: Crea la release con le note automatiche
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

@@ -10,6 +10,8 @@
   <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=Menelao147&repository=HomeAssistant-ARERA-Tariffe&category=integration"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Apri il repository nel Marketplace di Home Assistant"></a>
 </p>
 
+> **I calcoli sono una stima.** Le letture di gas e corrente spesso arrivano in ritardo (per il gas anche una volta al mese), e alcune voci non sono considerate (vedi [Limiti](#limiti)). Fa fede la bolletta.
+
 Il prezzo del fornitore è solo una parte della bolletta. Il resto (rete, oneri, accise, addizionali, IVA) cambia nel tempo. Questa integrazione legge i corrispettivi pubblicati da [ARERA](https://www.arera.it/) e li somma al tuo prezzo, pronto per la dashboard **Energia**.
 
 Per i **clienti domestici del mercato libero**. Non è un prodotto ufficiale di ARERA.
@@ -45,7 +47,9 @@ La configurazione è a passi e mostra solo quello che serve.
 | **Gas** | Regione, classe del contatore, prezzo e quota fissa, contatore |
 | **Imposte** | Solo se vuoi correggere quelle della tua regione |
 
-Il prezzo del fornitore è la voce "materia energia" (o "materia gas") del contratto, senza IVA. Se hai [Octopus Energy Italy](https://github.com/samuelebistoletti/HomeAssistant-OctopusEnergyIT), i campi sono già compilati. Tutto si cambia con **Riconfigura**.
+Il prezzo del fornitore è la voce "materia energia" (o "materia gas") del contratto, senza IVA. Se hai [Octopus Energy Italy](https://github.com/samuelebistoletti/HomeAssistant-OctopusEnergyIT), viene rilevata e i prezzi si collegano da soli. Dopo un aggiornamento ricarica la pagina del browser (Ctrl+F5) per vedere i testi nuovi.
+
+**Per cambiare una scelta dopo l'installazione** (potenza, regione, prezzi, contatore): *Impostazioni → Dispositivi e servizi → ARERA Tariffe*, menu **⋮** accanto alla voce, **Riconfigura**. Il modulo si riapre con i valori attuali.
 
 ## Cosa ottieni
 

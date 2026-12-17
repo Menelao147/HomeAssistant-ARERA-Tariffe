@@ -10,11 +10,13 @@ from aiohttp import ClientError
 
 from fabbrica import foglio_gas, foglio_luce, xlsx
 from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.data_entry_flow import section
 from homeassistant.components.recorder.statistics import async_import_statistics
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.components.recorder.common import (
     async_wait_recording_done)
 from pytest_homeassistant_custom_component.common import MockConfigEntry
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers import issue_registry as ir
 
 from custom_components.arera_tariffe.coordinator import AreraCoordinator
@@ -34,6 +36,11 @@ def _finto(contenuti):
 
 
 async def _passo(hass, esito, dati):
+    dati = dict(dati)
+    for nome, valore in esito["data_schema"].schema.items():
+        if isinstance(valore, section):
+            dati[str(nome)] = {str(k): dati.pop(str(k)) for k in valore.schema.schema
+                               if str(k) in dati}
     return await hass.config_entries.flow.async_configure(esito["flow_id"], dati)
 
 
@@ -183,3 +190,20 @@ async def test_ricarica_senza_aspettare_arera(hass):
         assert _stato(hass, voce, "gas", "mese").state == "2026-11"
         fermo.set()
         await hass.async_block_till_done(wait_background_tasks=True)
+
+
+async def test_prezzi_automatici_da_octopus(hass):
+    registro = er.async_get(hass)
+    for fine in ("electricity_price", "electricity_standing_charge"):
+        registro.async_get_or_create("sensor", "octopus_energy_it", f"octopus_A-1_{fine}",
+                                     suggested_object_id=fine)
+    with _finto(FILE):
+        esito = await hass.config_entries.flow.async_init(DOMINIO, context={"source": "user"})
+        esito = await _passo(hass, esito, {"luce": True, "gas": False, "origine_prezzi": "octopus"})
+        campi = [str(k) for k in esito["data_schema"].schema]
+        assert "prezzi" not in campi  # niente da chiedere
+        esito = await _passo(hass, esito, {"residente": True, "potenza_kw": 4.5,
+                                           "accisa_luce": 0.0227})
+        await hass.async_block_till_done()
+    assert esito["data"]["prezzo_luce_entita"] == "sensor.electricity_price"
+    assert esito["data"]["fisso_luce_entita"] == "sensor.electricity_standing_charge"
