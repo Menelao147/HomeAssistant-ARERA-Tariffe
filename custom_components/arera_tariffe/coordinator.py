@@ -64,7 +64,12 @@ class AreraCoordinator(DataUpdateCoordinator):
             await self._conta_mese()
             self.config_entry.async_on_unload(async_track_time_change(
                 self.hass, self._conta_mese, minute=13, second=0))
-        await self.async_refresh()
+        if self.data is None:
+            await self.async_refresh()
+        else:
+            # I sensori partono dai dati salvati, senza aspettare ARERA
+            self.config_entry.async_create_background_task(
+                self.hass, self.async_refresh(), f"{DOMAIN}_{self.tipo}_aggiorna")
 
     @property
     def esenzione(self) -> bool:

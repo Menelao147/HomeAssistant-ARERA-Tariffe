@@ -1,5 +1,6 @@
 """Configurazione a passi, sensori e protezioni dentro Home Assistant."""
 
+import asyncio
 from datetime import timedelta
 from unittest.mock import patch
 
@@ -97,7 +98,7 @@ async def test_formato_cambiato_e_riavvio(hass):
     # File illeggibile per la luce, rete assente per il gas, poi ricarica
     with _finto({"luce": b"non e un file", "gas": ClientError("giu")}):
         assert await hass.config_entries.async_reload(voce.entry_id)
-        await hass.async_block_till_done()
+        await hass.async_block_till_done(wait_background_tasks=True)
     assert _stato(hass, voce, "luce", "cdispd").state == "0.01"
     assert _stato(hass, voce, "gas", "mese").state == "2026-11"
     assert ir.async_get(hass).async_get_issue(DOMINIO, "formato_luce")
@@ -162,3 +163,23 @@ async def test_esenzione_dalle_statistiche(hass):
     prezzo = _stato(hass, voce, "luce", "prezzo_finito")
     assert prezzo.attributes["accisa"] == 0.0227  # fra 150 e 220 kWh: una volta
     assert float(prezzo.state) == round((0.1 + 0.06 + 0.0227) * 1.1, 6)
+
+
+async def test_ricarica_senza_aspettare_arera(hass):
+    with _finto(FILE):
+        voce = await _configura(hass)
+    fermo = asyncio.Event()
+
+    async def _lento(self):
+        await fermo.wait()
+        return FILE[self.tipo]
+
+    with patch.object(AreraCoordinator, "_file", _lento):
+        async with asyncio.timeout(10):
+            assert await hass.config_entries.async_reload(voce.entry_id)
+            await hass.async_block_till_done()
+        # ARERA non ha ancora risposto, i valori salvati ci sono già
+        assert _stato(hass, voce, "luce", "cdispd").state == "0.01"
+        assert _stato(hass, voce, "gas", "mese").state == "2026-11"
+        fermo.set()
+        await hass.async_block_till_done(wait_background_tasks=True)
