@@ -8,18 +8,20 @@ from dataclasses import dataclass
 from homeassistant.components.sensor import (SensorEntity, SensorEntityDescription,
                                              SensorStateClass)
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
-from .const import CONF_POTENZA, DOMAIN
+from .const import CONF_ENTITA_GAS, CONF_POTENZA, CONF_SCAGLIONE, DOMAIN
 
 
 @dataclass(frozen=True, kw_only=True)
 class Descrizione(SensorEntityDescription):
     valore: Callable
     attributi: Callable = lambda d, conf: {}
+    a_scaglioni: bool = False
 
 
 def _prezzo(key, unita, valore, **altro):
@@ -53,11 +55,14 @@ SENSORI = {
         _mensile("totale_fisso", lambda d, c: d.fissa_anno / 12 + _potenza_mese(d, c)),
         _MESE,
     ),
+    # Per queste voci del gas il valore riceve (rete, oneri) dello scaglione in corso
     "gas": (
-        _prezzo("rete_energia", "€/Smc", lambda d, c: d.rete_energia),
-        _prezzo("oneri_energia", "€/Smc", lambda d, c: d.oneri_energia),
-        _prezzo("totale_variabile", "€/Smc", lambda d, c: round(d.variabile, 6),
-                attributi=lambda d, c: {"scaglioni": d.scaglioni}),
+        _prezzo("rete_energia", "€/Smc", lambda s, c: s[0], a_scaglioni=True),
+        _prezzo("oneri_energia", "€/Smc", lambda s, c: s[1], a_scaglioni=True),
+        _prezzo("totale_variabile", "€/Smc", lambda s, c: round(s[0] + s[1], 6),
+                a_scaglioni=True,
+                attributi=lambda d, c: {"scaglioni": {
+                    k: round(r + o, 6) for k, (r, o) in d.scaglioni.items()}}),
         _mensile("quota_fissa", lambda d, c: d.fissa_anno / 12),
         _MESE,
     ),
@@ -91,13 +96,41 @@ class AreraSensor(CoordinatorEntity, SensorEntity):
         # Se ARERA non risponde resta l'ultimo valore letto (vedi "mese")
         return self.coordinator.data is not None
 
+    async def async_added_to_hass(self) -> None:
+        await super().async_added_to_hass()
+        entita = self.coordinator.config_entry.data.get(CONF_ENTITA_GAS)
+        if self.entity_description.a_scaglioni and entita:
+            @callback
+            def aggiorna(evento):
+                self.async_write_ha_state()
+
+            self.async_on_remove(async_track_state_change_event(
+                self.hass, [entita], aggiorna))
+
+    def _scaglione(self) -> tuple[int, float, float]:
+        """Dal sensore dei consumi; se manca o non è leggibile, quello scelto."""
+        conf = self.coordinator.config_entry.data
+        entita = conf.get(CONF_ENTITA_GAS)
+        stato = self.hass.states.get(entita) if entita else None
+        try:
+            consumo = float(stato.state)
+        except (AttributeError, ValueError):
+            limite = int(conf.get(CONF_SCAGLIONE, 480))
+            return (limite, *self.coordinator.data.scaglioni[limite])
+        return self.coordinator.data.scaglione(consumo)
+
     @property
     def native_value(self):
-        return self.entity_description.valore(
-            self.coordinator.data, self.coordinator.config_entry.data)
+        dati = self.coordinator.data
+        if self.entity_description.a_scaglioni:
+            dati = self._scaglione()[1:]
+        return self.entity_description.valore(dati, self.coordinator.config_entry.data)
 
     @property
     def extra_state_attributes(self):
-        return {"mese": self.coordinator.data.mese,
-                **self.entity_description.attributi(
-                    self.coordinator.data, self.coordinator.config_entry.data)}
+        attributi = {"mese": self.coordinator.data.mese,
+                     **self.entity_description.attributi(
+                         self.coordinator.data, self.coordinator.config_entry.data)}
+        if self.entity_description.a_scaglioni:
+            attributi["scaglione_fino_a"] = self._scaglione()[0]
+        return attributi

@@ -69,8 +69,12 @@ class TestArera(unittest.TestCase):
         for i in range(6):
             foglio[f"K{13 + i}"] = 0.2 + i / 100
             foglio[f"O{13 + i}"] = 0.05
-        gas = arera.leggi_gas(_xlsx({"marzo 2027": foglio}), "nord_orientale", 1000)
-        self.assertAlmostEqual(gas.variabile, 0.27)
+        gas = arera.leggi_gas(_xlsx({"marzo 2027": foglio}), "nord_orientale")
+        # Scaglione in base ai consumi dal 1° gennaio: ai limiti si passa al successivo
+        for consumo, limite in ((0, 120), (119, 120), (120, 480), (400, 480),
+                                (480, 1560), (10**6, 200000)):
+            self.assertEqual(gas.scaglione(consumo)[0], limite, consumo)
+        self.assertAlmostEqual(sum(gas.scaglione(400)[1:]), 0.26)
         self.assertEqual(gas.fissa_anno, 48)
         self.assertEqual(len(gas.scaglioni), 6)
 

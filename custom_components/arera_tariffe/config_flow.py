@@ -7,13 +7,13 @@ import voluptuous as vol
 from homeassistant.config_entries import ConfigFlow, ConfigFlowResult
 from homeassistant.helpers import selector
 
-from .arera import AMBITI, CLASSI
-from .const import (CONF_AMBITO, CONF_CLASSE, CONF_CONSUMO_GAS, CONF_GAS, CONF_LUCE,
-                    CONF_POTENZA, CONF_RESIDENTE, DOMAIN)
+from .arera import AMBITI, CLASSI, SCAGLIONI
+from .const import (CONF_AMBITO, CONF_CLASSE, CONF_ENTITA_GAS, CONF_GAS, CONF_LUCE,
+                    CONF_POTENZA, CONF_RESIDENTE, CONF_SCAGLIONE, DOMAIN)
 
 _PREDEFINITI = {
     CONF_LUCE: True, CONF_RESIDENTE: True, CONF_POTENZA: 3.0,
-    CONF_GAS: False, CONF_AMBITO: "nord_orientale", CONF_CONSUMO_GAS: 1000,
+    CONF_GAS: False, CONF_AMBITO: "nord_orientale", CONF_SCAGLIONE: "480",
     CONF_CLASSE: CLASSI[0],
 }
 
@@ -36,10 +36,16 @@ def _schema(valori):
         CONF_POTENZA: _numero(1, 30, 0.5, "kW"),
         CONF_GAS: selector.BooleanSelector(),
         CONF_AMBITO: _elenco(CONF_AMBITO, AMBITI),
-        CONF_CONSUMO_GAS: _numero(1, 200000, 1, "Smc"),
+        CONF_SCAGLIONE: _elenco(CONF_SCAGLIONE, map(str, SCAGLIONI)),
         CONF_CLASSE: _elenco(CONF_CLASSE, CLASSI),
     }
-    return vol.Schema({vol.Required(k, default=valori[k]): v for k, v in campi.items()})
+    schema = {vol.Required(k, default=valori.get(k, _PREDEFINITI[k])): v
+              for k, v in campi.items()}
+    # Facoltativo: sensore con gli Smc consumati dal 1° gennaio
+    suggerito = {"suggested_value": valori.get(CONF_ENTITA_GAS)}
+    schema[vol.Optional(CONF_ENTITA_GAS, description=suggerito)] = (
+        selector.EntitySelector(selector.EntitySelectorConfig(domain="sensor")))
+    return vol.Schema(schema)
 
 
 class AreraConfigFlow(ConfigFlow, domain=DOMAIN):

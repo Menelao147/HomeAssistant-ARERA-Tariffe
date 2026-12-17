@@ -18,7 +18,7 @@ I file vengono controllati ogni 12 ore. Viene usato il mese più recente pubblic
 
 Prezzo della materia prima e commercializzazione (li decide il venditore), accise, addizionali e IVA.
 
-Per il gas il valore è quello dello scaglione in cui ricade il consumo annuo indicato; i valori di tutti gli scaglioni sono negli attributi. La voce QT è calcolata da ARERA per un potere calorifico di 0,03852 GJ/Smc.
+Per il gas lo scaglione dipende dai consumi **dal 1° gennaio**, non dal consumo annuo: indica un sensore che li conta (per esempio un contatore `utility_meter` annuale sul contatore del gas) e il valore segue lo scaglione in corso. Senza sensore si usa lo scaglione scelto in configurazione. I valori di tutti gli scaglioni sono negli attributi. La voce QT è calcolata da ARERA per un potere calorifico di 0,03852 GJ/Smc.
 
 ## Installazione
 

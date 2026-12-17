@@ -14,8 +14,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from . import arera
-from .const import (CONF_AMBITO, CONF_CLASSE, CONF_CONSUMO_GAS, CONF_RESIDENTE,
-                    DOMAIN)
+from .const import CONF_AMBITO, CONF_CLASSE, CONF_RESIDENTE, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 _MAX_BYTE = 10_000_000
@@ -51,7 +50,7 @@ class AreraCoordinator(DataUpdateCoordinator):
                 leggi = partial(arera.leggi_luce, dati, conf[CONF_RESIDENTE])
             else:
                 leggi = partial(arera.leggi_gas, dati, conf[CONF_AMBITO],
-                                conf[CONF_CONSUMO_GAS], conf[CONF_CLASSE])
+                                conf[CONF_CLASSE])
             return await self.hass.async_add_executor_job(leggi)
         except (ClientError, TimeoutError) as errore:
             raise UpdateFailed(f"ARERA non raggiungibile: {errore}") from errore

@@ -10,8 +10,9 @@
           "potenza_kw": "Contracted power",
           "gas": "Gas",
           "ambito": "Gas tariff area",
-          "consumo_annuo_gas": "Yearly gas consumption",
-          "classe_contatore": "Gas meter class"
+          "classe_contatore": "Gas meter class",
+          "scaglione": "Gas bracket (if no sensor is given)",
+          "entita_consumo_gas": "Gas used since 1 January (sensor, Smc)"
         }
       },
       "reconfigure": {
@@ -23,8 +24,9 @@
           "potenza_kw": "Contracted power",
           "gas": "Gas",
           "ambito": "Gas tariff area",
-          "consumo_annuo_gas": "Yearly gas consumption",
-          "classe_contatore": "Gas meter class"
+          "classe_contatore": "Gas meter class",
+          "scaglione": "Gas bracket (if no sensor is given)",
+          "entita_consumo_gas": "Gas used since 1 January (sensor, Smc)"
         }
       }
     },
@@ -52,6 +54,16 @@
         "fino_a_g6": "Up to G6 (household)",
         "g10_g40": "G10 - G40",
         "oltre_g40": "Above G40"
+      }
+    },
+    "scaglione": {
+      "options": {
+        "120": "0 - 120",
+        "480": "121 - 480",
+        "1560": "481 - 1560",
+        "5000": "1561 - 5000",
+        "80000": "5001 - 80000",
+        "200000": "80001 - 200000"
       }
     }
   },

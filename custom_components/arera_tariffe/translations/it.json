@@ -10,8 +10,9 @@
           "potenza_kw": "Potenza impegnata",
           "gas": "Gas",
           "ambito": "Ambito tariffario del gas",
-          "consumo_annuo_gas": "Consumo annuo di gas",
-          "classe_contatore": "Classe del contatore del gas"
+          "classe_contatore": "Classe del contatore del gas",
+          "scaglione": "Scaglione del gas (se non indichi un sensore)",
+          "entita_consumo_gas": "Sensore dei consumi di gas dal 1° gennaio (Smc)"
         }
       },
       "reconfigure": {
@@ -23,8 +24,9 @@
           "potenza_kw": "Potenza impegnata",
           "gas": "Gas",
           "ambito": "Ambito tariffario del gas",
-          "consumo_annuo_gas": "Consumo annuo di gas",
-          "classe_contatore": "Classe del contatore del gas"
+          "classe_contatore": "Classe del contatore del gas",
+          "scaglione": "Scaglione del gas (se non indichi un sensore)",
+          "entita_consumo_gas": "Sensore dei consumi di gas dal 1° gennaio (Smc)"
         }
       }
     },
@@ -52,6 +54,16 @@
         "fino_a_g6": "Fino a G6 (domestico)",
         "g10_g40": "G10 - G40",
         "oltre_g40": "Oltre G40"
+      }
+    },
+    "scaglione": {
+      "options": {
+        "120": "0 - 120",
+        "480": "121 - 480",
+        "1560": "481 - 1560",
+        "5000": "1561 - 5000",
+        "80000": "5001 - 80000",
+        "200000": "80001 - 200000"
       }
     }
   },

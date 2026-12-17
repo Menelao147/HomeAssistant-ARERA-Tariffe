@@ -191,26 +191,26 @@ def leggi_luce(dati: bytes, residente: bool = True) -> Luce:
 @dataclass(frozen=True)
 class Gas:
     mese: str
-    rete_energia: float    # €/Smc, scaglione del consumo annuo indicato
-    oneri_energia: float   # €/Smc
     fissa_anno: float      # €/anno
-    scaglioni: dict        # limite superiore -> rete + oneri €/Smc
+    scaglioni: dict        # limite superiore -> (rete, oneri) €/Smc
 
-    @property
-    def variabile(self) -> float:
-        return self.rete_energia + self.oneri_energia
+    def scaglione(self, consumo: float) -> tuple[int, float, float]:
+        """(limite, rete, oneri) del prossimo Smc.
+
+        `consumo` è quello progressivo dal 1° gennaio, non quello annuo.
+        """
+        limite = next((s for s in self.scaglioni if consumo < s), max(self.scaglioni))
+        return (limite, *self.scaglioni[limite])
 
 
-def leggi_gas(dati: bytes, ambito: str, consumo_annuo: float,
-              classe: str = CLASSI[0]) -> Gas:
+def leggi_gas(dati: bytes, ambito: str, classe: str = CLASSI[0]) -> Gas:
     mese, righe = _foglio_recente(dati)
     r_energia = _cerca(righe, "Quota energia", _cerca(righe, AMBITI[ambito]))
     col = _colonne(righe, r_energia, "τ1")
-    valori = []
+    scaglioni = {}
     for i, limite in enumerate(SCAGLIONI, start=1):
         riga = righe.get(r_energia + i, {})
-        valori.append((limite, _totale(riga, col, "rete"), _totale(riga, col, "oneri")))
-    _, rete, oneri = next((v for v in valori if consumo_annuo <= v[0]), valori[-1])
+        scaglioni[limite] = (_totale(riga, col, "rete"), _totale(riga, col, "oneri"))
     r_fissa = _cerca(righe, "Quota fissa", r_energia)
     fissa = righe.get(r_fissa + 1 + CLASSI.index(classe), {})
     # Per le classi oltre G6 gli oneri fissi sono in una cella unita con la prima
@@ -218,8 +218,6 @@ def leggi_gas(dati: bytes, ambito: str, consumo_annuo: float,
         else _num(righe.get(r_fissa + 1, {}), col["oneri"])
     return Gas(
         mese=mese,
-        rete_energia=rete,
-        oneri_energia=oneri,
         fissa_anno=_totale(fissa, col, "rete") + oneri_fissi,
-        scaglioni={limite: round(r + o, 6) for limite, r, o in valori},
+        scaglioni=scaglioni,
     )
