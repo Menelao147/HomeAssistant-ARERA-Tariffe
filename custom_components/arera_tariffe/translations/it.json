@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "ARERA Tariffe",
-        "description": "Cosa vuoi calcolare?\n\nI risultati sono una **stima**: le letture non sono in tempo reale e non tutte le voci sono considerate. Fa fede la bolletta.",
+        "description": "Cosa vuoi calcolare?\n\nI risultati sono una **stima**: le letture non sono in tempo reale e non tutte le voci sono considerate. Fa fede la bolletta.\n\nIntegrazione non ufficiale, non affiliata ad ARERA.",
         "data": {
           "luce": "Luce",
           "gas": "Gas",

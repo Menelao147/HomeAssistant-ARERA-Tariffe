@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "ARERA Tariffe",
-        "description": "What do you want to calculate?\n\nResults are an **estimate**: meter readings are not real time and not every item is included. Your bill prevails.",
+        "description": "What do you want to calculate?\n\nResults are an **estimate**: meter readings are not real time and not every item is included. Your bill prevails.\n\nUnofficial integration, not affiliated with ARERA.",
         "data": {
           "luce": "Electricity",
           "gas": "Gas",
