@@ -1,0 +1,10 @@
+changelog:
+  categories:
+    - title: Novità
+      labels: [enhancement]
+    - title: Correzioni
+      labels: [bug]
+    - title: Tariffe e imposte
+      labels: [tariffe, formato-arera]
+    - title: Altro
+      labels: ["*"]

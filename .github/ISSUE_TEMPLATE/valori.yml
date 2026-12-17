@@ -1,0 +1,23 @@
+name: Il prezzo non torna con la bolletta
+description: Tariffe, accise, addizionali o IVA diverse da quelle fatturate
+labels: ["tariffe"]
+body:
+  - type: markdown
+    attributes:
+      value: Riporta solo le voci che non tornano. **Non allegare la bolletta**, contiene dati personali.
+  - type: input
+    id: regione
+    attributes:
+      label: Regione, potenza o classe del contatore
+    validations:
+      required: true
+  - type: textarea
+    id: confronto
+    attributes:
+      label: Voce, valore dell'integrazione, valore in bolletta, mese
+    validations:
+      required: true
+  - type: input
+    id: fonte
+    attributes:
+      label: Fonte del valore corretto (link)
