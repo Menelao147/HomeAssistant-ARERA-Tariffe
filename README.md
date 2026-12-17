@@ -1,39 +1,97 @@
-# ARERA Tariffe
+<p align="center">
+  <img src="custom_components/arera_tariffe/brand/icon.png" width="128" alt="ARERA Tariffe">
+</p>
 
-Integrazione **non ufficiale** per Home Assistant: legge i corrispettivi di luce e gas per i clienti domestici del mercato libero, pubblicati da ARERA ([luce](https://www.arera.it/consumatori/valori-rete-oneri-domestici-ee), [gas](https://www.arera.it/consumatori/valori-rete-oneri-domestici-gas)). Non è affiliata ad ARERA.
+<h1 align="center">ARERA Tariffe per Home Assistant</h1>
 
-## Cosa crea
+<p align="center">Quanto costa davvero un kWh di luce e un metro cubo di gas, aggiornato da solo.</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/marketplace_repository/?owner=Menelao147&repository=HomeAssistant-ARERA-Tariffe&category=integration"><img src="https://my.home-assistant.io/badges/marketplace_repository.svg" alt="Apri il repository nel Marketplace di Home Assistant"></a>
+</p>
+
+Il prezzo del fornitore è solo una parte della bolletta. Il resto (rete, oneri, accise, addizionali, IVA) cambia nel tempo. Questa integrazione legge i corrispettivi pubblicati da [ARERA](https://www.arera.it/) e li somma al tuo prezzo, pronto per la dashboard **Energia**.
+
+Per i **clienti domestici del mercato libero**. Non è un prodotto ufficiale di ARERA.
+
+## Installazione
+
+Serve Home Assistant **2026.3** o successivo.
+
+### 1. Scarica l'integrazione
+
+**Home Assistant 2026.11 o successivo (Marketplace):** premi il pulsante qui sopra. In alternativa: *Impostazioni → Marketplace → Aggiungi da link* (*Add from link*), incolla `Menelao147/HomeAssistant-ARERA-Tariffe`, apri il repository e installalo. La prima volta il Marketplace chiede di collegare un account GitHub.
+
+**Versioni precedenti (HACS):** *HACS → ⋮ → Repository personalizzati*, incolla l'indirizzo di questo repository, tipo *Integrazione*, poi scarica.
+
+**A mano:** copia `custom_components/arera_tariffe` nella cartella `config/custom_components/`.
+
+### 2. Riavvia Home Assistant
+
+### 3. Aggiungi l'integrazione
+
+[![Aggiungi ARERA Tariffe](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=arera_tariffe)
+
+Oppure *Impostazioni → Dispositivi e servizi → Aggiungi integrazione → ARERA Tariffe*.
+
+## Configurazione
+
+La configurazione è a passi e mostra solo quello che serve.
+
+| Passo | Cosa scegli |
+|---|---|
+| **Forniture** | Luce, gas o entrambe; prezzi del fornitore **scritti a mano** o presi da **entità** |
+| **Luce** | Residenza, potenza impegnata, prezzo e quota fissa del fornitore |
+| **Gas** | Regione, classe del contatore, prezzo e quota fissa, contatore |
+| **Imposte** | Solo se vuoi correggere quelle della tua regione |
+
+Il prezzo del fornitore è la voce "materia energia" (o "materia gas") del contratto, senza IVA. Se hai [Octopus Energy Italy](https://github.com/samuelebistoletti/HomeAssistant-OctopusEnergyIT), i campi sono già compilati. Tutto si cambia con **Riconfigura**.
+
+## Cosa ottieni
 
 | Luce | Gas |
 |---|---|
-| CdispD, rete e oneri (€/kWh) | Rete e oneri dello scaglione in corso (€/Smc) |
-| Quota fissa e quota potenza (€/mese) | Quota fissa (€/mese) |
-| **Prezzo finito** (€/kWh) e fisso finito mensile | **Prezzo finito** (€/m³) e fisso finito mensile |
-| Mese di riferimento | Consumo dal 1° gennaio, mese di riferimento |
+| **Prezzo finito** (€/kWh) | **Prezzo finito** (€/m³) |
+| **Fisso finito** mensile | **Fisso finito** mensile |
+| CdispD, rete e oneri | Rete e oneri dello scaglione in corso |
+| Quota fissa e quota potenza | Quota fissa |
+| Consumo del mese (solo con l'esenzione) | Consumo dal 1° gennaio |
+| Mese di riferimento | Mese di riferimento |
 
-## Installazione e configurazione
+Nella dashboard **Energia**, scegli *Usa un'entità con il prezzo attuale* e seleziona il **Prezzo finito**.
 
-In HACS: *Repository personalizzati* → questo repository, categoria *Integrazione*. Oppure copia `custom_components/arera_tariffe` in `config/custom_components/`. Riavvia e aggiungi **ARERA Tariffe**.
+### Luce: esenzione dall'accisa fino a 3 kW
 
-La configurazione è a passi: forniture (luce, gas o entrambe), poi solo i campi che servono. I prezzi del venditore si scrivono a mano o si prendono da entità; con [Octopus Energy Italy](https://github.com/samuelebistoletti/HomeAssistant-OctopusEnergyIT) i campi sono già compilati. Tutto si cambia con *Riconfigura*.
+Chi ha la fornitura nella casa di residenza, con potenza fino a 3 kW, non paga l'accisa su una parte dei consumi:
+
+| Potenza | Senza accisa | L'esenzione si riduce oltre | Si azzera a |
+|---|---|---|---|
+| fino a 1,5 kW | primi 150 kWh al mese | 150 kWh | 300 kWh |
+| fino a 3 kW | primi 150 kWh al mese | 220 kWh | 370 kWh |
+
+Per calcolarla, indica il sensore dell'energia prelevata dalla rete (kWh). L'integrazione legge il consumo del mese dalle statistiche di Home Assistant e il prezzo finito segue le soglie, aggiornandosi ogni ora. Meglio un misuratore in tempo reale: con letture giornaliere il passaggio da un mese all'altro è approssimato.
 
 ### Gas: scaglioni
 
-Accise, rete e IVA del gas dipendono da quanto si è consumato **dal 1° gennaio**. Indica il sensore con la lettura totale del contatore e, la prima volta, la lettura al 31/12: poi l'integrazione fa da sola. Se il sensore ha l'attributo `recorded_at`, conta la data della lettura.
+Accise, rete e IVA del gas dipendono da quanto hai consumato **dal 1° gennaio**. Indica il sensore con la lettura totale del contatore e, solo la prima volta, la lettura al 31/12. Se il sensore ha l'attributo `recorded_at`, vale la data della lettura. Senza contatore si usa lo scaglione che scegli tu.
 
 ## Limiti
 
-- Accisa luce: l'esenzione dei residenti fino a 3 kW non è calcolata (correggi l'accisa a mano se serve).
-- Addizionali regionali: valori da fonti non ufficiali ([Italiangas](https://www.italiangas.it/informazioni-utili/aliquote-delle-imposte/), [luce-gas.it](https://luce-gas.it/guida/bolletta/gas/imposte)); alcune regioni variano per zona, correggili in configurazione.
-- Sconti, adeguamento PCS e fasce orarie non sono considerati.
+- **PCS** (potere calorifico del gas): cambia ogni mese e il piccolo adeguamento che ne deriva non è calcolato.
+- **Addizionali regionali**: valori da fonti non ufficiali ([Italiangas](https://www.italiangas.it/informazioni-utili/aliquote-delle-imposte/), [luce-gas.it](https://luce-gas.it/guida/bolletta/gas/imposte)). Alcune regioni variano per zona: correggili in configurazione.
+- Sconti, bonus, canone RAI e fasce orarie non sono considerati.
+- La bolletta resta il riferimento: confronta i primi mesi.
 
 ## Se ARERA cambia i file
 
-Restano gli ultimi valori buoni, anche dopo un riavvio, e compare un avviso in *Riparazioni* con il link per aprire una segnalazione. Un controllo automatico su GitHub legge ogni giorno i file veri e apre una issue se non ci riesce.
+Restano gli ultimi valori buoni, anche dopo un riavvio, e compare un avviso in **Riparazioni** con il link per segnalarlo. Allega la diagnostica (*Dispositivi e servizi → ARERA Tariffe → Scarica diagnostica*): prezzi ed entità sono oscurati. Un controllo automatico legge ogni giorno i file veri.
 
-## Prove
+## Sviluppo
 
 ```bash
 python3 -m unittest discover tests
-pytest tests_ha   # richiede pytest-homeassistant-custom-component
+pytest tests_ha   # richiede pytest-homeassistant-custom-component e i requisiti di recorder
+python3 tools/controllo.py   # legge i file veri di ARERA
 ```
+
+Licenza [MIT](LICENSE).

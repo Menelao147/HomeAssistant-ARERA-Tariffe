@@ -10,5 +10,5 @@ pytest_plugins = "pytest_homeassistant_custom_component"
 
 
 @pytest.fixture(autouse=True)
-def _integrazioni_personalizzate(enable_custom_integrations):
+def _integrazioni_personalizzate(recorder_mock, enable_custom_integrations):
     yield

@@ -9,18 +9,22 @@ from functools import partial
 
 from aiohttp import ClientError, ClientTimeout
 
+from homeassistant.components.recorder import get_instance
+from homeassistant.components.recorder.statistics import statistics_during_period
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
-from homeassistant.helpers.event import async_track_state_change_event
+from homeassistant.helpers.event import (async_track_state_change_event,
+                                         async_track_time_change)
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
 from . import arera, contatore
-from .const import (CONF_ANNO_LETTURA, CONF_CLASSE, CONF_CONTATORE, CONF_LETTURA,
-                    CONF_REGIONE, CONF_RESIDENTE, DOMAIN, ISSUE_URL)
+from .const import (CONF_ANNO_LETTURA, CONF_CLASSE, CONF_CONTATORE,
+                    CONF_CONTATORE_LUCE, CONF_LETTURA, CONF_POTENZA, CONF_REGIONE,
+                    CONF_RESIDENTE, DOMAIN, ISSUE_URL)
 from .imposte import REGIONI
 
 _LOGGER = logging.getLogger(__name__)
@@ -38,6 +42,7 @@ class AreraCoordinator(DataUpdateCoordinator):
         self.tipo = tipo
         self.errore: str | None = None
         self.letture: dict = {}
+        self.consumo_mese: float | None = None
         self._dati = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.{tipo}")
         self._contatore = Store(hass, 1, f"{DOMAIN}.{entry.entry_id}.contatore")
 
@@ -55,7 +60,36 @@ class AreraCoordinator(DataUpdateCoordinator):
             self.data = arera.da_dizionario(self.tipo, salvato["dati"])
         if self.tipo == "gas":
             await self._prepara_contatore()
+        elif self.esenzione:
+            await self._conta_mese()
+            self.config_entry.async_on_unload(async_track_time_change(
+                self.hass, self._conta_mese, minute=13, second=0))
         await self.async_refresh()
+
+    @property
+    def esenzione(self) -> bool:
+        """Residente fino a 3 kW con un contatore per i consumi del mese."""
+        conf = self.config_entry.data
+        return (self.tipo == "luce" and conf[CONF_RESIDENTE]
+                and conf[CONF_POTENZA] <= 3 and bool(conf.get(CONF_CONTATORE_LUCE)))
+
+    async def _conta_mese(self, adesso=None) -> None:
+        """kWh dal primo del mese, dalle statistiche del registratore."""
+        entita = self.config_entry.data[CONF_CONTATORE_LUCE]
+        consumo = None
+        stato = self.hass.states.get(entita)
+        if "recorder" in self.hass.config.components:
+            inizio = dt_util.start_of_local_day().replace(day=1)
+            righe = (await get_instance(self.hass).async_add_executor_job(
+                statistics_during_period, self.hass, dt_util.as_utc(inizio), None,
+                {entita}, "hour", {"energy": "kWh"}, {"change"})).get(entita)
+            if righe:
+                consumo = max(sum(r.get("change") or 0 for r in righe), 0.0)
+            elif stato and str(stato.attributes.get("state_class", "")).startswith("total"):
+                consumo = 0.0  # prima ora del mese
+        if consumo != self.consumo_mese:
+            self.consumo_mese = consumo
+            self.async_update_listeners()
 
     async def _prepara_contatore(self) -> None:
         conf = self.config_entry.data

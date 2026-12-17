@@ -31,8 +31,31 @@ REGIONI = {
 }
 # Accisa erariale gas per scaglione; la chiave dice se è Mezzogiorno
 ACCISA_GAS = {False: (0.044, 0.175, 0.170, 0.186), True: (0.038, 0.135, 0.120, 0.150)}
-ACCISA_LUCE = 0.0227  # senza l'esenzione dei residenti fino a 3 kW
+ACCISA_LUCE = 0.0227
 IVA_LUCE = 0.10
+
+
+def kwh_tassati(consumo: float, potenza: float) -> float:
+    """kWh del mese con accisa, per un residente (art. 52 c.3 lett. e TUA).
+
+    Fino a 3 kW i primi 150 kWh sono esenti. Oltre 150 kWh (potenza fino a
+    1,5 kW) o 220 kWh (fino a 3 kW) ogni kWh in più toglie un kWh esente.
+    """
+    if potenza > 3:
+        return consumo
+    if consumo <= 150:
+        return 0.0
+    soglia = 150 if potenza <= 1.5 else 220
+    esenti = max(150 - max(consumo - soglia, 0), 0)
+    return consumo - esenti
+
+
+def accisa_marginale(consumo: float, potenza: float, accisa: float) -> float:
+    """Accisa sul prossimo kWh: 0, una o due volte l'aliquota.
+
+    Moltiplicata kWh per kWh, la somma del mese è quella della bolletta.
+    """
+    return (kwh_tassati(consumo + 1, potenza) - kwh_tassati(consumo, potenza)) * accisa
 
 
 def indice(limite: int) -> int:

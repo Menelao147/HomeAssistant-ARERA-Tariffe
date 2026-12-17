@@ -8,9 +8,9 @@ from homeassistant.components.diagnostics import async_redact_data
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 
-from .const import CONF_CONTATORE, CONF_LETTURA, chiave
+from .const import CONF_CONTATORE, CONF_CONTATORE_LUCE, CONF_LETTURA, chiave
 
-_RISERVATI = {CONF_CONTATORE, CONF_LETTURA} | {
+_RISERVATI = {CONF_CONTATORE, CONF_CONTATORE_LUCE, CONF_LETTURA} | {
     chiave(v, t, o) for v in ("prezzo", "fisso") for t in ("luce", "gas")
     for o in ("entita", "numero")}
 

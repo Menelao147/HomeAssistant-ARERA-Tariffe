@@ -15,9 +15,10 @@ from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import (CONF_ACCISA_LUCE, CONF_ADDIZIONALI, CONF_CONTATORE,
-                    CONF_MEZZOGIORNO, CONF_POTENZA, CONF_REGIONE, CONF_SCAGLIONE,
-                    DOMAIN, chiave)
-from .imposte import ACCISA_LUCE, IVA_LUCE, REGIONI, prezzo_gas, prezzo_luce
+                    CONF_CONTATORE_LUCE, CONF_MEZZOGIORNO, CONF_POTENZA, CONF_REGIONE,
+                    CONF_RESIDENTE, CONF_SCAGLIONE, DOMAIN, chiave)
+from .imposte import (ACCISA_LUCE, IVA_LUCE, REGIONI, accisa_marginale, prezzo_gas,
+                      prezzo_luce)
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -42,13 +43,21 @@ def _potenza_mese(s):
     return s.dati.potenza_kw_anno * s.conf[CONF_POTENZA] / 12
 
 
+def _accisa_luce(s):
+    """Accisa sul prossimo kWh; piena se non si conoscono i consumi del mese."""
+    piena = s.conf.get(CONF_ACCISA_LUCE, ACCISA_LUCE)
+    consumo = s.coordinator.consumo_mese
+    if consumo is None:
+        return piena
+    return accisa_marginale(consumo, s.conf[CONF_POTENZA], piena)
+
+
 def _finito_luce(s):
     materia = s.venditore("prezzo", "luce")
     if materia is None:
         return None
     return round(prezzo_luce(materia, s.dati.cdispd, s.dati.rete_energia,
-                             s.dati.oneri_energia,
-                             s.conf.get(CONF_ACCISA_LUCE, ACCISA_LUCE)), 6)
+                             s.dati.oneri_energia, _accisa_luce(s)), 6)
 
 
 def _fisso_luce(s):
@@ -94,7 +103,11 @@ SENSORI = {
         _sensore("quota_potenza", "€/mese", _potenza_mese, 2),
         _sensore("totale_fisso", "€/mese",
                  lambda s: s.dati.fissa_anno / 12 + _potenza_mese(s), 2),
-        _sensore("prezzo_finito", "€/kWh", _finito_luce, presente=_ha("prezzo", "luce")),
+        _sensore("prezzo_finito", "€/kWh", _finito_luce, presente=_ha("prezzo", "luce"),
+                 attributi=lambda s: {"accisa": round(_accisa_luce(s), 6)}),
+        _sensore("consumo_mese", "kWh", lambda s: s.coordinator.consumo_mese, 0,
+                 presente=lambda conf: bool(conf.get(CONF_CONTATORE_LUCE))
+                 and conf[CONF_RESIDENTE] and conf[CONF_POTENZA] <= 3),
         _sensore("fisso_finito", "€/mese", _fisso_luce, 2, presente=_ha("fisso", "luce")),
         _MESE,
     ),

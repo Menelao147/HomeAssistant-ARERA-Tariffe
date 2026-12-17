@@ -12,11 +12,12 @@
       },
       "luce": {
         "title": "Electricity",
-        "description": "Prices are optional: without them no final price is created. The default excise ignores the exemption for residents up to 3 kW.",
+        "description": "Prices are optional: without them no final price is created. The meter is only needed by residents up to 3 kW, to exempt the first kWh from excise.",
         "data": {
           "residente": "Primary residence",
           "potenza_kw": "Contracted power",
           "accisa_luce": "Excise",
+          "contatore_luce": "Imported energy sensor (kWh), for the exemption",
           "prezzo_luce_entita": "Energy price entity (€/kWh)",
           "fisso_luce_entita": "Supplier standing charge entity (yearly or monthly)",
           "prezzo_luce_numero": "Supplier energy price",
@@ -143,6 +144,9 @@
       },
       "consumo_anno": {
         "name": "Used since 1 January"
+      },
+      "consumo_mese": {
+        "name": "Used this month"
       },
       "mese": {
         "name": "Reference month"

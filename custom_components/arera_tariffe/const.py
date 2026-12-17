@@ -1,7 +1,7 @@
 """Costanti di ARERA Tariffe."""
 
 DOMAIN = "arera_tariffe"
-ISSUE_URL = ("https://github.com/Menelao147/ha-arera-tariffe/issues/new"
+ISSUE_URL = ("https://github.com/Menelao147/HomeAssistant-ARERA-Tariffe/issues/new"
              "?template=formato-arera.yml")
 
 CONF_LUCE = "luce"
@@ -14,6 +14,7 @@ CONF_REGIONE = "regione"
 CONF_CLASSE = "classe_contatore"
 CONF_SCAGLIONE = "scaglione"
 CONF_CONTATORE = "contatore_gas"
+CONF_CONTATORE_LUCE = "contatore_luce"
 CONF_LETTURA = "lettura_31_12"
 CONF_ANNO_LETTURA = "anno_lettura"
 CONF_CORREGGI = "correggi_imposte"

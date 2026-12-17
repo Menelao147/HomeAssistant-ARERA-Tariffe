@@ -88,6 +88,23 @@ class TestContatore(unittest.TestCase):
         self.assertFalse(contatore.registra(letture, 1, date(2027, 1, 1)))
 
 
+class TestEsenzione(unittest.TestCase):
+    def test_fino_a_1_5_kw(self):
+        for consumo, tassati in ((100, 0), (150, 0), (200, 100), (300, 300), (400, 400)):
+            self.assertEqual(imposte.kwh_tassati(consumo, 1.5), tassati, consumo)
+
+    def test_fino_a_3_kw(self):
+        for consumo, tassati in ((150, 0), (200, 50), (220, 70), (300, 230), (370, 370), (500, 500)):
+            self.assertEqual(imposte.kwh_tassati(consumo, 3), tassati, consumo)
+        self.assertEqual(imposte.kwh_tassati(100, 4.5), 100)
+
+    def test_somma_dei_prezzi_marginali(self):
+        for potenza in (1.5, 3, 4.5):
+            for totale in (120, 210, 260, 500):
+                somma = sum(imposte.accisa_marginale(c, potenza, 1) for c in range(totale))
+                self.assertEqual(somma, imposte.kwh_tassati(totale, potenza))
+
+
 class TestPrezzi(unittest.TestCase):
     def test_scaglioni_e_iva(self):
         add = imposte.REGIONI["emilia_romagna"][3]

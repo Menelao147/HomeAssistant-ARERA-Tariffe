@@ -1,12 +1,13 @@
 {
   "domain": "arera_tariffe",
   "name": "ARERA Tariffe",
+  "after_dependencies": ["recorder"],
   "codeowners": ["@Menelao147"],
   "config_flow": true,
-  "documentation": "https://github.com/Menelao147/ha-arera-tariffe",
+  "documentation": "https://github.com/Menelao147/HomeAssistant-ARERA-Tariffe",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/Menelao147/ha-arera-tariffe/issues",
+  "issue_tracker": "https://github.com/Menelao147/HomeAssistant-ARERA-Tariffe/issues",
   "requirements": [],
   "version": "0.3.0"
 }

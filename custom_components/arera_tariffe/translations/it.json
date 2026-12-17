@@ -12,11 +12,12 @@
       },
       "luce": {
         "title": "Luce",
-        "description": "I prezzi sono facoltativi: senza, non viene creato il prezzo finito. L'accisa proposta non considera l'esenzione dei residenti fino a 3 kW.",
+        "description": "I prezzi sono facoltativi: senza, non viene creato il prezzo finito. Il contatore serve solo ai residenti fino a 3 kW, per non pagare l'accisa sui kWh esenti.",
         "data": {
           "residente": "Abitazione di residenza anagrafica",
           "potenza_kw": "Potenza impegnata",
           "accisa_luce": "Accisa",
+          "contatore_luce": "Sensore dell'energia prelevata (kWh), per l'esenzione",
           "prezzo_luce_entita": "Entità col prezzo dell'energia (€/kWh)",
           "fisso_luce_entita": "Entità con la quota fissa del venditore (€/anno o €/mese)",
           "prezzo_luce_numero": "Prezzo dell'energia del venditore",
@@ -143,6 +144,9 @@
       },
       "consumo_anno": {
         "name": "Consumo dal 1° gennaio"
+      },
+      "consumo_mese": {
+        "name": "Consumo del mese"
       },
       "mese": {
         "name": "Mese di riferimento"

@@ -1,5 +1,6 @@
 """Configurazione a passi, sensori e protezioni dentro Home Assistant."""
 
+from datetime import timedelta
 from unittest.mock import patch
 
 import pytest
@@ -7,6 +8,11 @@ import pytest
 from aiohttp import ClientError
 
 from fabbrica import foglio_gas, foglio_luce, xlsx
+from homeassistant.components.recorder.models import StatisticMeanType
+from homeassistant.components.recorder.statistics import async_import_statistics
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.components.recorder.common import (
+    async_wait_recording_done)
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 from homeassistant.helpers import issue_registry as ir
 
@@ -128,3 +134,31 @@ async def test_migrazione_dalla_0_2(hass):
     assert voce.version == 2 and voce.data["regione"] and "ambito" not in voce.data
     assert _stato(hass, voce, "gas", "totale_variabile") is not None
     assert _stato(hass, voce, "gas", "prezzo_finito") is None
+
+
+async def test_esenzione_dalle_statistiche(hass):
+    """Il consumo del mese viene dalle statistiche vere del registratore."""
+    inizio = dt_util.start_of_local_day().replace(day=1)
+    ore = [dt_util.as_utc(inizio) + timedelta(hours=h) for h in (0, 1)]
+    hass.states.async_set("sensor.energia", "5000", {
+        "state_class": "total_increasing", "device_class": "energy",
+        "unit_of_measurement": "kWh"})
+    async_import_statistics(hass, {
+        "has_mean": False, "mean_type": StatisticMeanType.NONE, "has_sum": True,
+        "name": None, "source": "recorder", "statistic_id": "sensor.energia",
+        "unit_class": "energy", "unit_of_measurement": "kWh",
+    }, [{"start": ore[0], "state": 100, "sum": 100},
+        {"start": ore[1], "state": 200, "sum": 200}])
+    await async_wait_recording_done(hass)
+    with _finto(FILE):
+        esito = await hass.config_entries.flow.async_init(DOMINIO, context={"source": "user"})
+        esito = await _passo(hass, esito, {"luce": True, "gas": False, "origine_prezzi": "manuale"})
+        esito = await _passo(hass, esito, {
+            "residente": True, "potenza_kw": 3, "accisa_luce": 0.0227,
+            "contatore_luce": "sensor.energia", "prezzo_luce_numero": 0.1})
+        await hass.async_block_till_done()
+    voce = esito["result"]
+    assert float(_stato(hass, voce, "luce", "consumo_mese").state) == 200
+    prezzo = _stato(hass, voce, "luce", "prezzo_finito")
+    assert prezzo.attributes["accisa"] == 0.0227  # fra 150 e 220 kWh: una volta
+    assert float(prezzo.state) == round((0.1 + 0.06 + 0.0227) * 1.1, 6)

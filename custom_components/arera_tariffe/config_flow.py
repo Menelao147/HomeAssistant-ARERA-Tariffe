@@ -11,7 +11,7 @@ from homeassistant.util import dt as dt_util
 
 from .arera import CLASSI, SCAGLIONI
 from .const import (CONF_ACCISA_LUCE, CONF_ADDIZIONALI, CONF_ANNO_LETTURA, CONF_CLASSE,
-                    CONF_CONTATORE, CONF_CORREGGI, CONF_GAS, CONF_LETTURA, CONF_LUCE,
+                    CONF_CONTATORE, CONF_CONTATORE_LUCE, CONF_CORREGGI, CONF_GAS, CONF_LETTURA, CONF_LUCE,
                     CONF_MEZZOGIORNO, CONF_ORIGINE, CONF_POTENZA, CONF_REGIONE,
                     CONF_RESIDENTE, CONF_SCAGLIONE, DOMAIN, chiave)
 from .imposte import ACCISA_LUCE, REGIONI
@@ -23,6 +23,7 @@ _OCTOPUS = {
     "_gas_price": "prezzo_gas_entita",
     "_gas_standing_charge": "fisso_gas_entita",
     "_gas_last_reading": CONF_CONTATORE,
+    "_electricity_last_reading": CONF_CONTATORE_LUCE,
 }
 
 
@@ -110,7 +111,7 @@ class AreraConfigFlow(ConfigFlow, domain=DOMAIN):
         campi = [chiave(v, "luce", o) for v in ("prezzo", "fisso")
                  for o in ("entita", "numero")]
         if user_input is not None and CONF_RESIDENTE in user_input:
-            self._salva(campi, user_input)
+            self._salva([*campi, CONF_CONTATORE_LUCE], user_input)
             if self._dati[CONF_GAS]:
                 return await self.async_step_gas()
             return self._fine()
@@ -118,7 +119,7 @@ class AreraConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_RESIDENTE: (selector.BooleanSelector(), True),
             CONF_POTENZA: (_numero(1, 30, "kW", 0.5), 3.0),
             CONF_ACCISA_LUCE: (_numero(0, 1, "€/kWh"), ACCISA_LUCE),
-        }, self._campi_prezzo("luce"))
+        }, {CONF_CONTATORE_LUCE: _sensore(), **self._campi_prezzo("luce")})
 
     async def async_step_gas(self, user_input=None) -> ConfigFlowResult:
         campi = [chiave(v, "gas", o) for v in ("prezzo", "fisso")
