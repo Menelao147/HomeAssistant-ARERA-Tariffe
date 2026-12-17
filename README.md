@@ -64,7 +64,20 @@ Il prezzo del fornitore è la voce "materia energia" (o "materia gas") del contr
 | Consumo del mese (solo con l'esenzione) | Consumo dal 1° gennaio |
 | Mese di riferimento | Mese di riferimento |
 
-Nella dashboard **Energia**, scegli *Usa un'entità con il prezzo attuale* e seleziona il **Prezzo finito**.
+I due **Prezzo finito** comprendono accise, addizionali e IVA. Gli altri valori sono senza IVA, come li pubblica ARERA.
+
+## Dashboard Energia
+
+Scegli *Usa un'entità con il prezzo attuale* e seleziona il **Prezzo finito**. È più preciso di un prezzo fisso scritto a mano, perché segue le tariffe, ma **resta una stima**.
+
+**Come calcola Home Assistant.** Ogni volta che il sensore dei consumi si aggiorna, moltiplica l'aumento per il prezzo di **quel momento** e lo somma al totale.
+
+- **Il passato non viene ricalcolato:** un prezzo nuovo vale solo per i consumi registrati da lì in poi.
+- **Conta quando il dato arriva, non quando hai consumato.** Se le letture sono in ritardo, i consumi di fine mese possono essere pagati col prezzo del mese dopo.
+- **Gas con una lettura al mese:** tutto il mese compare in un solo giorno, al prezzo di quel giorno, anche se nel frattempo è cambiato lo scaglione o l'anno.
+- **Le quote fisse non sono comprese:** le trovi a parte nei sensori **Fisso finito** mensile.
+
+Un misuratore in tempo reale riduce gli errori dovuti al ritardo. La bolletta resta il riferimento.
 
 ### Luce: esenzione dall'accisa fino a 3 kW
 
