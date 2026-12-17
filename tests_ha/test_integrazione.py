@@ -2,6 +2,8 @@
 
 from unittest.mock import patch
 
+import pytest
+
 from aiohttp import ClientError
 
 from fabbrica import foglio_gas, foglio_luce, xlsx
@@ -53,7 +55,7 @@ def _stato(hass, voce, tipo, chiave):
     from homeassistant.helpers import entity_registry as er
     entita = er.async_get(hass).async_get_entity_id(
         "sensor", DOMINIO, f"{voce.entry_id}_{tipo}_{chiave}")
-    return hass.states.get(entita)
+    return hass.states.get(entita) if entita else None
 
 
 async def test_configurazione_e_prezzi(hass):
@@ -76,7 +78,7 @@ async def test_solo_luce_da_entita(hass):
             "prezzo_luce_entita": "sensor.prezzo", "fisso_luce_entita": "sensor.fisso"})
         await hass.async_block_till_done()
         voce = esito["result"]
-        assert float(_stato(hass, voce, "luce", "fisso_finito").state) == (6 + 2 + 3) * 1.1
+        assert float(_stato(hass, voce, "luce", "fisso_finito").state) == pytest.approx((6 + 2 + 3) * 1.1)
         hass.states.async_set("sensor.prezzo", "0.3", {"unit_of_measurement": "€/kWh"})
         await hass.async_block_till_done()
     assert float(_stato(hass, voce, "luce", "prezzo_finito").state) == round(
@@ -99,7 +101,8 @@ async def test_formato_cambiato_e_riavvio(hass):
 async def test_riconfigurazione(hass):
     with _finto(FILE):
         voce = await _configura(hass)
-        esito = await voce.start_reconfigure_flow(hass)
+        esito = await hass.config_entries.flow.async_init(
+            DOMINIO, context={"source": "reconfigure", "entry_id": voce.entry_id})
         esito = await _passo(hass, esito, {"luce": False, "gas": True, "origine_prezzi": "manuale"})
         assert esito["step_id"] == "gas"
         esito = await _passo(hass, esito, {
